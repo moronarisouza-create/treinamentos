@@ -97,6 +97,10 @@
   .badge.acidente { background:#FEE4E2; color:#B42318; }
   .badge.orientação { background:#E0F2FE; color:#026AA2; }
   .sens { font-size:12px; color:var(--cinza); margin-top:6px; }
+  .numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; }
+  .numeros div { background:#fff; border-radius:16px; padding:18px; text-align:center; box-shadow:0 6px 20px rgba(11,77,44,.06); }
+  .numeros b { display:block; font-size:30px; color:var(--esc); }
+  .numeros span { font-size:13.5px; opacity:.8; }
   .tab { border-collapse:collapse; width:100%; margin:6px 0; font-size:14.5px; } .tab th, .tab td { border:1px solid #d6e5dc; padding:7px 10px; text-align:left; } .tab th { background:var(--claro); }
   .nav-mod { display:flex; justify-content:space-between; gap:10px; margin-top:26px; flex-wrap:wrap; }
   .btn { display:inline-flex; align-items:center; gap:8px; text-decoration:none; background:var(--verde); color:#fff; font-weight:600; padding:11px 18px; border-radius:12px; border:0; cursor:pointer; font:inherit; font-weight:600; }
@@ -152,6 +156,24 @@
 <script src="dados.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+/* Fonte dos dados: banco CONSEG (API). dados.js fica como cópia de segurança se a API não responder. */
+const API = 'https://conseg-api.adm-009.workers.dev';
+let ATUAL = ATUALIZADO, ESTAT = null;
+async function carregarBanco() {
+  try {
+    const r = await fetch(API + '/api/conteudo'); if (!r.ok) return;
+    const d = await r.json(); if (!d.cursos?.length) return;
+    const o = d.organizacao, i = d.instrutor;
+    Object.assign(AUTOR, { nome: i.nome, cargo: i.formacao, registros: i.registros, funcao: i.funcao,
+      empresa: o.razao_social, cnpj: o.cnpj, endereco: o.endereco, fones: o.telefones });
+    Object.keys(CURSOS).forEach(k => delete CURSOS[k]);
+    for (const c of d.cursos) CURSOS[c.codigo] = { sigla: c.sigla, titulo: c.titulo, carga: c.carga_texto, cor: c.cor, icone: c.icone,
+      vigencia: c.vigencia.map(v => [v.rotulo, v.texto]), aviso2027: c.aviso || undefined,
+      modulos: c.modulos.map(m => ({ t: m.titulo, r: m.conteudo, k: m.pontos_chave, v: m.videos.map(v => [v.youtube_id, v.titulo, v.canal, v.tipo]) })) };
+    ATUAL = d.atualizado || ATUAL; ESTAT = d.estatisticas;
+    rodape(); rota(false);
+  } catch (e) { /* sem conexão com o banco: segue com dados.js */ }
+}
 const ini = n => n.split(' ').filter(p => p.length > 2).slice(0, 2).map(p => p[0]).join('');
 
 /* progresso salvo apenas neste navegador */
@@ -164,7 +186,7 @@ function rodape() {
   $('#rodape').innerHTML = `
     <div><b>${AUTOR.empresa}</b><small>CNPJ ${AUTOR.cnpj}<br>${AUTOR.endereco}<br>${AUTOR.fones}</small></div>
     <div class="rod-inst"><img src="foto.jpg" alt="Foto de ${AUTOR.nome}"><div><b>Elaboração e instrutor</b><small>${AUTOR.nome}<br>${AUTOR.cargo}<br>${AUTOR.registros.join(' · ')}</small></div></div>
-    <div><b>Sobre este material</b><small>Material de apoio aos treinamentos presenciais. Não substitui a aula, a prática supervisionada nem a leitura integral das NRs. Legislação conferida em ${ATUALIZADO}.</small></div>`;
+    <div><b>Sobre este material</b><small>Material de apoio aos treinamentos presenciais. Não substitui a aula, a prática supervisionada nem a leitura integral das NRs. Legislação conferida em ${ATUAL}.</small></div>`;
   $('#direitos').innerHTML = `© ${new Date().getFullYear()} ${AUTOR.empresa} – CONSEG Treinar · CNPJ ${AUTOR.cnpj}. Todos os direitos autorais reservados. Textos, organização do conteúdo programático, materiais didáticos, marca e logotipo são de autoria e propriedade da CONSEG Treinar, protegidos pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pela Lei nº 9.279/1996 (Propriedade Industrial). É proibida a reprodução, distribuição ou uso comercial, total ou parcial, sem autorização prévia e por escrito. Os vídeos incorporados pertencem aos seus respectivos autores e canais; os textos das Normas Regulamentadoras e da legislação citada são atos oficiais de domínio público.`;
 }
 
@@ -190,6 +212,7 @@ function home() {
     </div></section>
     <div class="wrap">
       <div class="cards">${cards}</div>
+      ${ESTAT ? `<section class="sec"><div class="numeros"><div><b>${ESTAT.alunos}</b><span>alunos treinados</span></div><div><b>${ESTAT.certificados_emitidos}</b><span>certificados emitidos</span></div><div><b>${ESTAT.horas_de_treinamento}</b><span>horas de treinamento</span></div><div><b>${ESTAT.cursos_publicados}</b><span>cursos</span></div></div></section>` : ''}
       <section class="sec"><div class="aviso"><b>Importante:</b> este site é material de apoio. Desde 16/07/2026, todos os treinamentos da NR-35 devem ser presenciais (item 35.4.5, Portaria MTE nº 1.259/2026). A NR-10 tem nova redação publicada (Portaria MTE nº 737/2026), que entra em vigor em 01/06/2027 — até lá vale o texto atual, e as mudanças estão sinalizadas no curso.</div></section>
       <section class="sec">
         <h2>Elaboração e instrutor</h2>
@@ -255,15 +278,15 @@ document.addEventListener('click', e => {
   t.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${t.dataset.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vídeo"></iframe>`;
 });
 
-function rota() {
+function rota(topo = true) {
   const [, k, i] = location.hash.replace(/^#/, '').split('/');
   document.querySelectorAll('#nav a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === (k || '')));
   $('#nav').classList.remove('aberto');
   k ? curso(k, i) : home();
-  window.scrollTo(0, 0);
+  if (topo) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', rota);
-rodape(); rota();
+rodape(); rota(); carregarBanco();
 </script>
 </body>
 </html>

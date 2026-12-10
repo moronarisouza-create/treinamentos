@@ -10,6 +10,7 @@
 //   GET  /api/site                       organização, instrutor principal, estatísticas e lista de cursos
 //   GET  /api/cursos                     lista de cursos com totais
 //   GET  /api/cursos/:codigo             curso completo (vigência, módulos, vídeos, legislação)
+//   GET  /api/conteudo                   tudo o que o site de treinamentos precisa, em uma chamada
 //   GET  /api/estatisticas               totais gerais e por curso
 //   GET  /api/validar?c=NUMERO&k=CODIGO  validação de certificado (CPF mascarado)
 //
@@ -254,6 +255,12 @@ export default {
         if (p.startsWith('/api/cursos/')) {
           const c = await curso(env, decodeURIComponent(p.split('/')[3]));
           return c ? json(req, c, 200, 300) : erro(req, 404, 'Curso não encontrado');
+        }
+        if (p === '/api/conteudo') {
+          const lista = await listaCursos(env);
+          const cursos = []; for (const c of lista) cursos.push(await curso(env, c.codigo));
+          return json(req, { ...(await autor(env)), atualizado: (await um(env, "SELECT valor FROM config WHERE chave='conteudo_atualizado_em'"))?.valor,
+            estatisticas: (await estatisticas(env)).gerais, cursos }, 200, 300);
         }
         if (p === '/api/estatisticas') return json(req, await estatisticas(env), 200, 300);
         if (p === '/api/validar') return json(req, await validar(env, url.searchParams.get('c'), url.searchParams.get('k')));
