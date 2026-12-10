@@ -136,6 +136,54 @@
     .drop-p { position:static; width:auto; box-shadow:none; padding:4px 0; grid-template-columns:1fr; }
     .painel { padding:20px; }
   }
+  /* área do aluno */
+  .al-wrap { max-width:1100px; margin:30px auto 60px; padding:0 18px; }
+  .al-grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .form label { display:block; font-size:13px; font-weight:600; color:var(--esc); margin:12px 0 4px; }
+  .form input, .form select { width:100%; box-sizing:border-box; font:inherit; padding:10px 12px; border:1px solid var(--linha); border-radius:10px; background:#fff; }
+  .form input:focus, .form select:focus { outline:2px solid var(--verde); border-color:transparent; }
+  .form .ck { display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--cinza); margin-top:12px; font-weight:400; }
+  .form .ck input { width:auto; margin-top:4px; }
+  .form .btn { margin-top:16px; width:100%; justify-content:center; }
+  .msg { margin-top:12px; font-size:14px; border-radius:10px; padding:10px 12px; display:none; }
+  .msg.erro { display:block; background:#FEF3F2; color:#B42318; }
+  .msg.ok { display:block; background:var(--claro); color:var(--esc); }
+  .nota { font-size:12.5px; color:var(--cinza); margin-top:10px; }
+  .al-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .al-top h1 { margin:0; font-size:26px; color:var(--esc); }
+  .btn.sec2, .btn.claro { background:var(--claro); color:var(--esc); }
+  .btn[disabled] { opacity:.45; cursor:not-allowed; }
+  .mc { background:#fff; border-radius:18px; padding:22px; box-shadow:0 6px 20px rgba(11,77,44,.06); border-left:5px solid var(--c); margin-bottom:16px; }
+  .mc-h { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .mc-h .ic { font-size:30px; }
+  .mc-h b { font-size:18px; color:var(--esc); display:block; line-height:1.25; }
+  .mc-h small { color:var(--cinza); }
+  .chip { margin-left:auto; font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; background:var(--fundo); color:var(--cinza); white-space:nowrap; }
+  .chip.ok { background:var(--claro); color:var(--esc); } .chip.lib { background:#EFF8FF; color:#175CD3; } .chip.ref { background:#FEF3F2; color:#B42318; }
+  .mc .bar { margin:14px 0 4px; }
+  .mc .acoes { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .tent { margin-top:12px; font-size:13px; color:var(--cinza); }
+  .tent span { display:inline-block; margin:4px 6px 0 0; padding:3px 8px; border-radius:8px; background:var(--fundo); }
+  .tent span.ok { background:var(--claro); color:var(--esc); } .tent span.no { background:#FEF3F2; color:#B42318; }
+  .q { background:#fff; border-radius:16px; padding:20px 22px; margin-bottom:14px; box-shadow:0 4px 14px rgba(11,77,44,.05); }
+  .q h3 { margin:0 0 12px; font-size:16px; line-height:1.4; } .q h3 i { font-style:normal; color:var(--verde); margin-right:6px; }
+  .q label { display:flex; gap:10px; align-items:flex-start; padding:9px 12px; border:1px solid var(--linha); border-radius:10px; margin:6px 0; cursor:pointer; font-size:14.5px; }
+  .q label:hover { background:var(--fundo); } .q input { margin-top:5px; }
+  .q label.marc { border-color:var(--verde); background:var(--claro); }
+  .q label.certa { border-color:#12B76A; background:#ECFDF3; } .q label.errada { border-color:#F04438; background:#FEF3F2; }
+  .q .exp { font-size:13.5px; color:var(--cinza); margin-top:8px; }
+  .q.ok { border-left:5px solid #12B76A; } .q.no { border-left:5px solid #F04438; }
+  .barra-prova { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--linha); padding:12px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 -18px; }
+  .res { text-align:center; padding:30px 22px; }
+  .res .pct { font-size:64px; font-weight:700; line-height:1; }
+  .res.ok .pct { color:var(--verde); } .res.no .pct { color:#B42318; }
+  .res h2 { margin:10px 0 6px; }
+  .codigo { font-size:30px; font-weight:700; letter-spacing:.12em; color:var(--esc); background:var(--claro); border-radius:12px; padding:12px; text-align:center; margin:10px 0; }
+  .tab { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
+  .tab th, .tab td { padding:8px 10px; border-bottom:1px solid var(--linha); text-align:left; }
+  .tab th { background:var(--fundo); color:var(--esc); }
+  .aviso-al { background:#EFF8FF; border:1px solid #B2DDFF; color:#175CD3; border-radius:14px; padding:12px 16px; font-size:14px; margin-bottom:18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
+  @media (max-width:800px) { .al-grid { grid-template-columns:1fr; } .chip { margin-left:0; } .tab { display:block; overflow-x:auto; } }
 </style>
 </head>
 <body>
@@ -149,6 +197,7 @@
     <nav id="nav">
       <a href="#/" data-r="">Início</a>
       <div class="drop"><button type="button" id="cursos-btn" aria-expanded="false">Cursos ▾</button><div class="drop-p" id="cursos-menu"></div></div>
+      <a href="#/aluno" data-r="aluno">Área do aluno</a>
       <a href="https://validar.consegtreinar.com" target="_blank" rel="noopener">Validar certificado</a>
     </nav>
   </div>
@@ -187,7 +236,7 @@ const ini = n => n.split(' ').filter(p => p.length > 2).slice(0, 2).map(p => p[0
 /* progresso salvo apenas neste navegador */
 const PROG = (() => { try { return JSON.parse(localStorage.getItem('conseg-prog') || '{}'); } catch (e) { return {}; } })();
 function salvar() { try { localStorage.setItem('conseg-prog', JSON.stringify(PROG)); } catch (e) {} }
-const feitos = k => (PROG[k] || []);
+const feitos = k => (MAT(k) ? MAT(k).feitos : (PROG[k] || []));
 const pct = k => Math.round(100 * feitos(k).length / CURSOS[k].modulos.length);
 
 function rodape() {
@@ -283,6 +332,9 @@ function curso(k, i) {
         ${lista}
       </details>
       <div class="main">
+        <div id="alerta-curso"></div>
+        ${MAT(k) ? `<div class="aviso-al"><span>${MAT(k).aprovado_na_prova ? '✓ Você foi aprovado na avaliação deste curso.' : MAT(k).prova_liberada ? '✓ Todos os módulos estudados: a avaliação final está liberada.' : `Você está matriculado: ${feitos(k).length} de ${c.modulos.length} módulos estudados. Marque cada módulo ao terminar.`}</span>${MAT(k).prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Fazer a avaliação</a>` : '<a class="btn claro" href="#/aluno">Área do aluno</a>'}</div>`
+          : TOKEN ? '' : `<div class="aviso-al"><span>Aluno matriculado? Entre na área do aluno para registrar seu progresso e fazer a avaliação final.</span><a class="btn claro" href="#/aluno">Área do aluno</a></div>`}
         ${i === 1 ? `<div class="vig">${vig}</div>${c.aviso2027 ? `<div class="aviso" style="margin-bottom:18px"><b>${k.startsWith('nr10') ? 'O que muda em 2027:' : 'Atenção:'}</b> ${c.aviso2027}</div>` : ''}` : ''}
         <article class="painel">
           <div class="mod-n">Módulo ${i} de ${c.modulos.length}</div>
@@ -293,12 +345,20 @@ function curso(k, i) {
           <div class="nav-mod">
             ${i > 1 ? `<a class="btn sec2" href="#/${k}/${i - 1}">← Anterior</a>` : '<span></span>'}
             <button class="btn ${feito ? 'feito' : ''}" id="marcar">${feito ? '✓ Estudado' : 'Marcar como estudado'}</button>
-            ${i < c.modulos.length ? `<a class="btn" href="#/${k}/${i + 1}">Próximo →</a>` : `<a class="btn" href="#/">Concluir</a>`}
+            ${i < c.modulos.length ? `<a class="btn" href="#/${k}/${i + 1}">Próximo →</a>` : MAT(k)?.prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Avaliação final →</a>` : MAT(k) ? `<a class="btn" href="#/aluno">Área do aluno</a>` : `<a class="btn" href="#/">Concluir</a>`}
           </div>
         </article>
       </div>
     </div>`;
-  $('#marcar').onclick = () => {
+  $('#marcar').onclick = async () => {
+    const mt = MAT(k);
+    if (mt) {
+      $('#marcar').disabled = true;
+      try { const r = await api('/api/aluno/progresso', { curso: k, modulo: i, feito: !feito }); mt.feitos = r.feitos;
+        mt.progresso = Math.round(100 * r.feitos.length / mt.modulos_total); mt.prova_liberada = !mt.aprovado_na_prova && r.feitos.length === mt.modulos_total; }
+      catch (er) { alertaCurso(er.message); }
+      return curso(k, i);
+    }
     const f = new Set(feitos(k)); f.has(i) ? f.delete(i) : f.add(i); PROG[k] = [...f]; salvar(); curso(k, i);
   };
 }
@@ -308,17 +368,259 @@ document.addEventListener('click', e => {
   t.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${t.dataset.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vídeo"></iframe>`;
 });
 
+/* ===================== área do aluno ===================== */
+let TOKEN = (() => { try { return localStorage.getItem('conseg-sessao') || ''; } catch (e) { return ''; } })();
+let PAINEL = null;
+const guardarToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem('conseg-sessao', t) : localStorage.removeItem('conseg-sessao'); } catch (e) {} };
+async function api(path, corpo, token = TOKEN) {
+  const r = await fetch(API + path, { method: corpo === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({ erro: 'Resposta inválida do servidor' }));
+  if (r.status === 401 && token === TOKEN && TOKEN) { guardarToken(''); PAINEL = null; }
+  if (!r.ok) throw new Error(d.erro || 'Erro ' + r.status);
+  return d;
+}
+async function carregarAluno() {
+  if (!TOKEN) { PAINEL = null; return; }
+  try { PAINEL = await api('/api/aluno/painel'); } catch (e) { PAINEL = null; }
+}
+const MAT = k => PAINEL?.cursos.find(c => c.codigo === k);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mascaraCpf = el => el.addEventListener('input', () => {
+  const d = el.value.replace(/\D/g, '').slice(0, 11);
+  el.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})-?(\d{1,2})$/, '$1-$2').replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, '$1-$2');
+});
+const dataBr = iso => iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+function mostrar(id, txt, tipo = 'erro') { const m = $(id); m.className = 'msg ' + tipo; m.innerHTML = txt; }
+function ocupado(btn, sim, txt) { btn.disabled = sim; if (txt) btn.textContent = txt; }
+
+function telaAluno() {
+  if (!TOKEN) return telaLogin();
+  if (!PAINEL) { $('#app').innerHTML = '<div class="al-wrap"><p>Carregando…</p></div>'; carregarAluno().then(() => rota(false)); return; }
+  const P = PAINEL;
+  const cards = P.cursos.map(c => {
+    const prox = (Array.from({ length: c.modulos_total }, (_, j) => j + 1).find(j => !c.feitos.includes(j))) || 1;
+    const ult = c.tentativas[c.tentativas.length - 1];
+    const chip = c.aprovado_na_prova ? `<span class="chip ok">Aprovado na avaliação</span>`
+      : c.prova_liberada ? `<span class="chip lib">Avaliação liberada</span>`
+      : ult && !ult.aprovado ? `<span class="chip ref">Refazer o treinamento</span>`
+      : `<span class="chip">${c.progresso ? 'Em andamento' : 'Não iniciado'}</span>`;
+    const tent = c.tentativas.length ? `<div class="tent">Avaliações: ${c.tentativas.map(t => `<span class="${t.aprovado ? 'ok' : 'no'}">${dataBr(t.realizada_em)} · ${String(t.percentual).replace('.', ',')}%</span>`).join('')}</div>` : '';
+    return `<div class="mc" style="--c:${c.cor}">
+      <div class="mc-h"><span class="ic">${c.icone}</span><div><b>${esc(c.sigla)} – ${esc(c.titulo)}</b><small>Turma ${esc(c.turma)} · ${esc(c.periodo)}</small></div>${chip}</div>
+      <div class="bar"><i style="width:${c.progresso}%"></i></div>
+      <small style="color:var(--cinza)">${c.feitos.length} de ${c.modulos_total} módulos estudados (${c.progresso}%)</small>
+      ${ult && !ult.aprovado && !c.prova_liberada ? `<div class="aviso" style="margin-top:12px">Na última avaliação você fez ${String(ult.percentual).replace('.', ',')}%. O mínimo é ${P.minimo_pct}%: estude os módulos novamente para liberar uma nova avaliação.</div>` : ''}
+      <div class="acoes">
+        ${c.aprovado_na_prova ? `<a class="btn claro" href="#/${c.codigo}/1">Rever conteúdo</a>` : `<a class="btn ${c.prova_liberada ? 'claro' : ''}" href="#/${c.codigo}/${prox}">${c.progresso ? 'Continuar estudando' : ult && !ult.aprovado ? 'Estudar novamente' : 'Começar'}</a>`}
+        ${c.prova_liberada ? `<a class="btn" href="#/aluno/prova/${c.codigo}">Fazer a avaliação</a>` : ''}
+        ${c.certificado ? `<a class="btn claro" href="https://validar.consegtreinar.com" target="_blank" rel="noopener">Certificado ${esc(c.certificado)}</a>` : ''}
+      </div>${tent}
+    </div>`;
+  }).join('');
+  $('#app').innerHTML = `<div class="al-wrap">
+    <div class="al-top"><div><h1>Olá, ${esc(P.nome.split(' ')[0])}</h1><small style="color:var(--cinza)">CPF ${esc(P.cpf)}</small></div>
+      <button class="btn claro" id="sair">Sair</button></div>
+    <div class="aviso-al"><span>Estude todos os módulos e marque cada um como estudado. Com 100% do curso concluído, a avaliação final é liberada: 10 questões de múltipla escolha, nota mínima ${P.minimo_pct}%.</span></div>
+    ${cards || '<div class="painel">Nenhuma matrícula encontrada. Fale com o instrutor.</div>'}
+  </div>`;
+  $('#sair').onclick = async () => { try { await api('/api/aluno/sair', {}); } catch (e) {} guardarToken(''); PAINEL = null; location.hash = '#/aluno'; rota(); };
+}
+
+function telaLogin() {
+  $('#app').innerHTML = `<div class="al-wrap">
+    <div class="al-top"><h1>Área do aluno</h1></div>
+    <div class="al-grid">
+      <form class="painel form" id="f-entrar" autocomplete="on">
+        <h2 style="margin-top:0">Entrar</h2>
+        <label for="e-cpf">CPF</label><input id="e-cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" required>
+        <label for="e-senha">Senha</label><input id="e-senha" type="password" autocomplete="current-password" required>
+        <button class="btn" type="submit">Entrar</button>
+        <div class="msg" id="e-msg"></div>
+        <p class="nota">Esqueceu a senha? Peça um novo código de acesso ao instrutor: ${esc(AUTOR.fones)}.</p>
+      </form>
+      <form class="painel form" id="f-ativar" autocomplete="off">
+        <h2 style="margin-top:0">Primeiro acesso</h2>
+        <p class="nota" style="margin-top:0">Use o código de acesso que você recebeu do instrutor na matrícula.</p>
+        <label for="a-cpf">CPF</label><input id="a-cpf" inputmode="numeric" placeholder="000.000.000-00" required>
+        <label for="a-cod">Código de acesso</label><input id="a-cod" placeholder="XXXX-XXXX" style="text-transform:uppercase;letter-spacing:.1em" required>
+        <label for="a-s1">Crie uma senha</label><input id="a-s1" type="password" autocomplete="new-password" minlength="8" placeholder="mínimo 8 caracteres, com letras e números" required>
+        <label for="a-s2">Repita a senha</label><input id="a-s2" type="password" autocomplete="new-password" required>
+        <label class="ck"><input type="checkbox" id="a-ok" required> <span>Concordo que a CONSEG Treinar trate meu nome e CPF para registrar o treinamento, a avaliação e o certificado, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</span></label>
+        <button class="btn" type="submit">Criar senha e entrar</button>
+        <div class="msg" id="a-msg"></div>
+      </form>
+    </div></div>`;
+  ['#e-cpf', '#a-cpf'].forEach(s => mascaraCpf($(s)));
+  $('#f-entrar').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter || $('#f-entrar .btn'); ocupado(b, true, 'Entrando…');
+    try { const r = await api('/api/aluno/entrar', { cpf: $('#e-cpf').value, senha: $('#e-senha').value }, ''); guardarToken(r.token); await carregarAluno(); rota(); }
+    catch (er) { mostrar('#e-msg', esc(er.message)); ocupado(b, false, 'Entrar'); }
+  };
+  $('#f-ativar').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter || $('#f-ativar .btn');
+    if ($('#a-s1').value !== $('#a-s2').value) return mostrar('#a-msg', 'As senhas não conferem.');
+    ocupado(b, true, 'Criando…');
+    try { const r = await api('/api/aluno/ativar', { cpf: $('#a-cpf').value, codigo: $('#a-cod').value, senha: $('#a-s1').value, aceite: $('#a-ok').checked }, '');
+      guardarToken(r.token); await carregarAluno(); rota(); }
+    catch (er) { mostrar('#a-msg', esc(er.message)); ocupado(b, false, 'Criar senha e entrar'); }
+  };
+}
+
+let PROVA = null;
+function telaProva(k) {
+  const c = MAT(k);
+  if (!TOKEN) return telaLogin();
+  if (!PAINEL) { carregarAluno().then(() => rota(false)); return; }
+  if (!c) { location.hash = '#/aluno'; return; }
+  if (PROVA && PROVA.curso === k && PROVA.resultado) return resultadoProva();
+  if (!c.prova_liberada) { location.hash = '#/aluno'; return; }
+  if (!PROVA || PROVA.curso !== k) {
+    $('#app').innerHTML = `<div class="al-wrap"><div class="painel" style="max-width:640px;margin:0 auto">
+      <div class="mod-n">${esc(c.sigla)} · Avaliação final</div><h2>${esc(c.titulo)}</h2>
+      <ul><li>10 questões de múltipla escolha, sorteadas do banco de questões do curso.</li>
+      <li>Resultado imediato, em porcentagem.</li>
+      <li>Nota mínima: <b>${PAINEL.minimo_pct}%</b> (7 acertos).</li>
+      <li>Abaixo de ${PAINEL.minimo_pct}%, o seu progresso no curso é zerado: estude os módulos novamente e faça uma nova avaliação.</li>
+      <li>Depois de começar, você tem 3 horas para enviar.</li></ul>
+      <button class="btn" id="comecar">Começar a avaliação</button> <a class="btn claro" href="#/aluno">Voltar</a>
+      <div class="msg" id="p-msg"></div></div></div>`;
+    $('#comecar').onclick = async () => {
+      ocupado($('#comecar'), true, 'Sorteando questões…');
+      try { const d = await api('/api/aluno/prova/iniciar', { curso: k }); PROVA = { curso: k, ...d, respostas: Array(d.questoes.length).fill(null) }; telaProva(k); }
+      catch (er) { mostrar('#p-msg', esc(er.message)); ocupado($('#comecar'), false, 'Começar a avaliação'); }
+    };
+    return;
+  }
+  const P = PROVA;
+  $('#app').innerHTML = `<div class="al-wrap" style="max-width:820px">
+    <div class="al-top"><div><div class="mod-n">${esc(c.sigla)} · Avaliação final</div><h1>${esc(c.titulo)}</h1></div></div>
+    ${P.questoes.map((q, i) => `<div class="q"><h3><i>${q.n}.</i>${esc(q.enunciado)}</h3>
+      ${q.alternativas.map((a, j) => `<label class="${P.respostas[i] === j ? 'marc' : ''}"><input type="radio" name="q${i}" value="${j}" ${P.respostas[i] === j ? 'checked' : ''}> <span>${'ABCD'[j]}) ${esc(a)}</span></label>`).join('')}
+    </div>`).join('')}
+    <div class="barra-prova"><span id="cont"></span><button class="btn" id="enviar">Enviar respostas</button></div>
+    <div class="msg" id="p-msg"></div></div>`;
+  const conta = () => { const n = P.respostas.filter(x => x !== null).length; $('#cont').textContent = `${n} de ${P.questoes.length} respondidas`; $('#enviar').disabled = n < P.questoes.length; };
+  document.querySelectorAll('.q input').forEach(inp => inp.onchange = () => {
+    const i = +inp.name.slice(1); P.respostas[i] = +inp.value;
+    inp.closest('.q').querySelectorAll('label').forEach(l => l.classList.toggle('marc', l.contains(inp))); conta();
+  });
+  conta();
+  $('#enviar').onclick = async () => {
+    ocupado($('#enviar'), true, 'Corrigindo…');
+    try { P.resultado = await api('/api/aluno/prova/enviar', { prova: P.prova, respostas: P.respostas }); await carregarAluno(); window.scrollTo(0, 0); resultadoProva(); }
+    catch (er) { mostrar('#p-msg', esc(er.message)); ocupado($('#enviar'), false, 'Enviar respostas'); }
+  };
+}
+
+function resultadoProva() {
+  const P = PROVA, R = P.resultado, c = MAT(P.curso) || { sigla: '', titulo: '' };
+  const pctTxt = String(R.percentual).replace('.', ',');
+  const lista = P.questoes.map((q, i) => { const co = R.correcao[i];
+    return `<div class="q ${co.certa ? 'ok' : 'no'}"><h3><i>${q.n}.</i>${esc(q.enunciado)} ${co.certa ? '✓' : '✗'}</h3>
+      ${q.alternativas.map((a, j) => { const cls = R.aprovado && j === co.correta ? 'certa' : j === co.resposta ? (co.certa ? 'certa' : 'errada') : '';
+        return `<label class="${cls}"><span>${'ABCD'[j]}) ${esc(a)}</span></label>`; }).join('')}
+      ${R.aprovado && co.explicacao ? `<div class="exp">${esc(co.explicacao)}</div>` : ''}</div>`; }).join('');
+  $('#app').innerHTML = `<div class="al-wrap" style="max-width:820px">
+    <div class="painel res ${R.aprovado ? 'ok' : 'no'}">
+      <div class="mod-n">${esc(c.sigla)} · Resultado da avaliação</div>
+      <div class="pct">${pctTxt}%</div>
+      <h2>${R.aprovado ? 'Aprovado!' : 'Não atingiu o mínimo'}</h2>
+      <p>Você acertou ${R.acertos} de ${R.total} questões. Mínimo para aprovação: ${R.minimo_pct}%.</p>
+      ${R.aprovado ? '<p>Parabéns! Seu resultado foi registrado. Abaixo está o gabarito comentado.</p>'
+        : `<p>Seu progresso neste curso foi zerado. Estude todos os módulos novamente; ao concluir, uma nova avaliação será liberada, com as questões sorteadas e embaralhadas novamente.</p>
+           ${R.revisar.length ? `<p><b>Revise com atenção:</b> ${R.revisar.map(m => `<a href="#/${P.curso}/${m.ordem}">Módulo ${m.ordem} – ${esc(m.titulo)}</a>`).join(' · ')}</p>` : ''}`}
+      <div class="acoes" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        ${R.aprovado ? '' : `<a class="btn" href="#/${P.curso}/1" id="recomecar">Recomeçar o curso</a>`}
+        <a class="btn claro" href="#/aluno" id="voltar">Voltar à área do aluno</a></div>
+    </div>
+    <h3 style="color:var(--esc);margin:26px 0 10px">${R.aprovado ? 'Gabarito comentado' : 'Suas respostas'}</h3>${lista}</div>`;
+  ['#recomecar', '#voltar'].forEach(s => { const a = $(s); if (a) a.addEventListener('click', () => { PROVA = null; }); });
+}
+
+/* ===================== painel do instrutor (#/instrutor) ===================== */
+let ADM = (() => { try { return sessionStorage.getItem('conseg-adm') || ''; } catch (e) { return ''; } })();
+function telaInstrutor() {
+  if (!ADM) {
+    $('#app').innerHTML = `<div class="al-wrap"><form class="painel form" id="f-adm" style="max-width:460px;margin:0 auto">
+      <h2 style="margin-top:0">Painel do instrutor</h2>
+      <label for="adm-t">Chave de administração</label><input id="adm-t" type="password" autocomplete="off" required>
+      <button class="btn" type="submit">Entrar</button><div class="msg" id="adm-msg"></div>
+      <p class="nota">A chave fica guardada só nesta aba do navegador e é apagada ao fechá-la.</p></form></div>`;
+    $('#f-adm').onsubmit = async e => { e.preventDefault();
+      try { await api('/api/admin/turmas', undefined, $('#adm-t').value); ADM = $('#adm-t').value; try { sessionStorage.setItem('conseg-adm', ADM); } catch (x) {} telaInstrutor(); }
+      catch (er) { mostrar('#adm-msg', 'Chave inválida.'); } };
+    return;
+  }
+  const opcoesCurso = Object.entries(CURSOS).map(([k, c]) => `<option value="${k}">${esc(c.sigla)} – ${esc(c.titulo)}</option>`).join('');
+  $('#app').innerHTML = `<div class="al-wrap">
+    <div class="al-top"><h1>Painel do instrutor</h1><button class="btn claro" id="adm-sair">Sair</button></div>
+    <div class="al-grid">
+      <form class="painel form" id="f-mat">
+        <h2 style="margin-top:0">Matricular aluno</h2>
+        <label for="m-nome">Nome completo</label><input id="m-nome" required>
+        <label for="m-cpf">CPF</label><input id="m-cpf" inputmode="numeric" required>
+        <label for="m-turma">Turma</label><select id="m-turma" required><option value="">Carregando…</option></select>
+        <button class="btn" type="submit">Matricular e gerar código</button><div class="msg" id="m-msg"></div>
+      </form>
+      <form class="painel form" id="f-turma">
+        <h2 style="margin-top:0">Nova turma</h2>
+        <label for="t-curso">Curso</label><select id="t-curso">${opcoesCurso}</select>
+        <div class="al-grid" style="gap:10px"><div><label for="t-ini">Início</label><input id="t-ini" type="date" required></div><div><label for="t-fim">Fim</label><input id="t-fim" type="date" required></div></div>
+        <label for="t-local">Local</label><input id="t-local" placeholder="Ex.: Sede da empresa cliente" required>
+        <label for="t-cid">Cidade/UF</label><input id="t-cid" value="São Mateus/ES" required>
+        <button class="btn" type="submit">Criar turma</button><div class="msg" id="t-msg"></div>
+      </form>
+    </div>
+    <form class="painel form" id="f-cod" style="margin-top:22px">
+      <h2 style="margin-top:0">Novo código de acesso</h2>
+      <p class="nota" style="margin-top:0">Para o aluno que esqueceu a senha ou perdeu o código. A senha antiga deixa de valer.</p>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:220px"><label for="c-cpf">CPF do aluno</label><input id="c-cpf" inputmode="numeric" required></div>
+      <button class="btn" type="submit" style="width:auto">Gerar código</button></div><div class="msg" id="c-msg"></div>
+    </form>
+    <section class="sec"><h2>Desempenho dos alunos</h2><div id="desemp">Carregando…</div></section>
+  </div>`;
+  ['#m-cpf', '#c-cpf'].forEach(s => mascaraCpf($(s)));
+  $('#adm-sair').onclick = () => { ADM = ''; try { sessionStorage.removeItem('conseg-adm'); } catch (e) {} telaInstrutor(); };
+  const cartaoCodigo = (r, nome) => `Código de acesso de <b>${esc(nome || r.cpf)}</b>:<div class="codigo">${esc(r.codigo_acesso)}</div>
+    Mensagem para enviar ao aluno:<br><i>"Seu acesso à área do aluno da CONSEG Treinar: entre em https://treinamentos.consegtreinar.com/#/aluno, clique em Primeiro acesso e use seu CPF e o código ${esc(r.codigo_acesso)} (válido por 30 dias)."</i>`;
+  const turmas = async () => { const t = await api('/api/admin/turmas', undefined, ADM);
+    $('#m-turma').innerHTML = '<option value="">Escolha a turma</option>' + t.filter(x => x.status !== 'cancelada').map(x => `<option value="${esc(x.codigo)}">${esc(x.codigo)} · ${esc(x.sigla)} · ${esc(x.periodo_texto)} (${x.alunos} alunos)</option>`).join(''); };
+  const desempenho = async () => { const d = await api('/api/admin/desempenho', undefined, ADM);
+    $('#desemp').innerHTML = d.length ? `<table class="tab"><tr><th>Aluno</th><th>CPF</th><th>Curso</th><th>Turma</th><th>Acesso</th><th>Progresso</th><th>Avaliações</th><th>Última</th><th>Situação</th><th>Certificado</th></tr>
+      ${d.map(x => `<tr><td>${esc(x.aluno)}</td><td>${esc(x.cpf)}</td><td>${esc(x.curso)}</td><td>${esc(x.turma)}</td><td>${x.ativou ? 'ativo' : 'aguardando'}</td><td>${x.progresso}%</td><td>${x.tentativas}</td><td>${x.ultima == null ? '–' : String(x.ultima).replace('.', ',') + '%'}</td><td>${esc(x.status)}</td><td>${esc(x.certificado || '–')}</td></tr>`).join('')}</table>` : 'Nenhuma matrícula ainda.'; };
+  turmas().catch(e => mostrar('#m-msg', esc(e.message))); desempenho().catch(e => { $('#desemp').textContent = e.message; });
+  $('#f-mat').onsubmit = async e => { e.preventDefault(); const nome = $('#m-nome').value.trim();
+    try { const r = await api('/api/admin/matriculas', { nome, cpf: $('#m-cpf').value, turma: $('#m-turma').value }, ADM);
+      mostrar('#m-msg', r.codigo_acesso ? cartaoCodigo(r, nome) : `Matriculado em ${esc(r.turma)}. ${esc(r.aviso)}`, 'ok'); turmas(); desempenho(); }
+    catch (er) { mostrar('#m-msg', esc(er.message)); } };
+  $('#f-turma').onsubmit = async e => { e.preventDefault();
+    const k = $('#t-curso').value, ini = $('#t-ini').value, fim = $('#t-fim').value, br = d => d.split('-').reverse().join('/');
+    const codigo = `${CURSOS[k].sigla.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12)}-${ini.slice(0, 7)}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+    try { const r = await api('/api/admin/turmas', { codigo, curso: k, data_inicio: ini, data_fim: fim, periodo_texto: ini === fim ? br(ini) : `${br(ini)} a ${br(fim)}`,
+        local: $('#t-local').value, cidade_uf: $('#t-cid').value, status: 'em andamento' }, ADM);
+      mostrar('#t-msg', `Turma <b>${esc(r.codigo)}</b> criada. Já aparece na lista de matrícula.`, 'ok'); await turmas(); $('#m-turma').value = r.codigo; }
+    catch (er) { mostrar('#t-msg', esc(er.message)); } };
+  $('#f-cod').onsubmit = async e => { e.preventDefault();
+    try { const r = await api('/api/admin/acesso', { cpf: $('#c-cpf').value }, ADM); mostrar('#c-msg', cartaoCodigo(r), 'ok'); desempenho(); }
+    catch (er) { mostrar('#c-msg', esc(er.message)); } };
+}
+
+function alertaCurso(t) { const a = $('#alerta-curso'); if (a) a.innerHTML = `<div class="msg erro">${esc(t)}</div>`; }
+
 function rota(topo = true) {
   const [, k, i] = location.hash.replace(/^#/, '').split('/');
   menu();
-  document.querySelector('.drop').classList.toggle('on', !!k);
+  document.querySelector('.drop').classList.toggle('on', !!k && !['aluno', 'instrutor'].includes(k));
   document.querySelectorAll('#nav a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === (k || '')));
   $('#nav').classList.remove('aberto');
-  k ? curso(k, i) : home();
+  if (k !== 'aluno' || i !== 'prova') PROVA = PROVA?.resultado ? null : PROVA;
+  k === 'aluno' ? (i === 'prova' ? telaProva(location.hash.split('/')[3]) : telaAluno()) : k === 'instrutor' ? telaInstrutor() : k ? curso(k, i) : home();
   if (topo) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', rota);
-rodape(); rota(); carregarBanco();
+rodape(); rota(); carregarBanco().then(carregarAluno).then(() => rota(false));
 </script>
 </body>
 </html>
