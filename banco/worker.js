@@ -50,6 +50,7 @@ function cpfValido(cpf) {
 
 let _chaves;
 async function chaves(env) {
+  if (!env.CHAVE_DADOS || !env.CHAVE_HMAC) throw new Error('Chaves de cifra ainda não configuradas no Cloudflare');
   if (!_chaves) _chaves = {
     dados: await crypto.subtle.importKey('raw', deb64(env.CHAVE_DADOS), 'AES-GCM', false, ['encrypt', 'decrypt']),
     hmac: await crypto.subtle.importKey('raw', deb64(env.CHAVE_HMAC), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
@@ -145,7 +146,7 @@ async function validar(env, numero, codigo) {
   const situacao = r.situacao === 'valido' && r.valido_ate && r.valido_ate < hoje ? 'vencido' : r.situacao;
   return { encontrado: true, numero: r.numero, situacao, aluno: await decifrar(env, r.nome_cif), cpf: r.cpf_masc,
     curso: r.curso, carga_horas: r.carga_horas, realizacao: r.periodo_texto, local: r.local, emitido_em: r.emitido_em,
-    valido_ate: r.valido_ate, assinatura: r.assinado_em ? { por: r.assinado_por, em: r.assinado_em, tipo: r.assinatura_tipo } : null,
+    valido_ate: r.valido_ate, validade_meses: r.validade_meses, assinatura: r.assinado_em ? { por: r.assinado_por, em: r.assinado_em, tipo: r.assinatura_tipo } : null,
     via_consulta_drive_id: r.via_consulta_drive_id };
 }
 
