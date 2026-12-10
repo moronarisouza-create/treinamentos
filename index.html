@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Treinamentos CONSEG – NR 10, NR 35 e NR 06</title>
+<title>Treinamentos CONSEG – Segurança do Trabalho</title>
 <meta name="description" content="Material de apoio aos treinamentos de NR-10, NR-35 e NR-06 da CONSEG Treinamentos e Consultoria.">
 <link rel="icon" href="https://validar.consegtreinar.com/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,6 +23,16 @@
   .topo nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
   .topo nav a { text-decoration:none; color:var(--tinta); font-size:13.5px; font-weight:500; padding:7px 12px; border-radius:999px; }
   .topo nav a:hover, .topo nav a.on { background:var(--claro); color:var(--esc); }
+  .drop { position:relative; }
+  .drop > button { background:none; border:0; font:inherit; font-size:13.5px; font-weight:500; color:var(--tinta); padding:7px 12px; border-radius:999px; cursor:pointer; }
+  .drop > button:hover, .drop.on > button { background:var(--claro); color:var(--esc); }
+  .drop-p { display:none; position:absolute; right:0; top:40px; background:#fff; border-radius:14px; box-shadow:0 14px 40px rgba(0,0,0,.14); padding:14px; width:min(720px,92vw); grid-template-columns:repeat(3,1fr); gap:4px 16px; z-index:20; }
+  .drop.aberto .drop-p { display:grid; }
+  .drop-p h5 { margin:6px 0 4px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--cinza); }
+  .drop-p a { display:block; border-radius:8px; padding:5px 8px !important; }
+  .grupo-h { font-size:20px; color:var(--esc); margin:40px 0 4px; }
+  .grupo-d { color:var(--cinza); font-size:14px; margin:0 0 16px; }
+  .cards.sub { margin-top:0; }
   .menu-btn { display:none; margin-left:auto; background:none; border:1px solid var(--linha); border-radius:10px; padding:6px 10px; font:inherit; }
   /* hero */
   .hero { background:linear-gradient(135deg, var(--verde), var(--esc)); color:#fff; }
@@ -121,8 +131,9 @@
     .side { position:static; max-height:none; }
     .vig, .vgrid { grid-template-columns:1fr; }
     .rodape .wrap { grid-template-columns:1fr; }
-    .topo nav { display:none; } .topo nav.aberto { display:flex; position:absolute; top:64px; right:12px; flex-direction:column; background:#fff; padding:10px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.12); }
+    .topo nav { display:none; } .topo nav.aberto { display:flex; position:absolute; top:64px; right:12px; flex-direction:column; background:#fff; padding:10px; max-height:80vh; overflow:auto; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.12); }
     .menu-btn { display:block; }
+    .drop-p { position:static; width:auto; box-shadow:none; padding:4px 0; grid-template-columns:1fr; }
     .painel { padding:20px; }
   }
 </style>
@@ -137,10 +148,7 @@
     <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')" aria-label="Menu">☰</button>
     <nav id="nav">
       <a href="#/" data-r="">Início</a>
-      <a href="#/nr10" data-r="nr10">NR 10</a>
-      <a href="#/nr10tel" data-r="nr10tel">NR 10 Telecom</a>
-      <a href="#/nr35" data-r="nr35">NR 35</a>
-      <a href="#/nr06" data-r="nr06">NR 06</a>
+      <div class="drop"><button type="button" id="cursos-btn" aria-expanded="false">Cursos ▾</button><div class="drop-p" id="cursos-menu"></div></div>
       <a href="https://validar.consegtreinar.com" target="_blank" rel="noopener">Validar certificado</a>
     </nav>
   </div>
@@ -167,7 +175,7 @@ async function carregarBanco() {
     Object.assign(AUTOR, { nome: i.nome, cargo: i.formacao, registros: i.registros, funcao: i.funcao,
       empresa: o.razao_social, cnpj: o.cnpj, endereco: o.endereco, fones: o.telefones });
     Object.keys(CURSOS).forEach(k => delete CURSOS[k]);
-    for (const c of d.cursos) CURSOS[c.codigo] = { sigla: c.sigla, titulo: c.titulo, carga: c.carga_texto, cor: c.cor, icone: c.icone,
+    for (const c of d.cursos) CURSOS[c.codigo] = { categoria: c.categoria, sigla: c.sigla, titulo: c.titulo, carga: c.carga_texto, cor: c.cor, icone: c.icone,
       vigencia: c.vigencia.map(v => [v.rotulo, v.texto]), aviso2027: c.aviso || undefined,
       modulos: c.modulos.map(m => ({ t: m.titulo, r: m.conteudo, k: m.pontos_chave, v: m.videos.map(v => [v.youtube_id, v.titulo, v.canal, v.tipo]) })) };
     ATUAL = d.atualizado || ATUAL; ESTAT = d.estatisticas;
@@ -190,8 +198,25 @@ function rodape() {
   $('#direitos').innerHTML = `© ${new Date().getFullYear()} ${AUTOR.empresa} – CONSEG Treinar · CNPJ ${AUTOR.cnpj}. Todos os direitos autorais reservados. Textos, organização do conteúdo programático, materiais didáticos, marca e logotipo são de autoria e propriedade da CONSEG Treinar, protegidos pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pela Lei nº 9.279/1996 (Propriedade Industrial). É proibida a reprodução, distribuição ou uso comercial, total ou parcial, sem autorização prévia e por escrito. Os vídeos incorporados pertencem aos seus respectivos autores e canais; os textos das Normas Regulamentadoras e da legislação citada são atos oficiais de domínio público.`;
 }
 
+const GRUPOS = [
+  ['nr', 'Normas Regulamentadoras', 'Treinamentos exigidos pelas NRs do Ministério do Trabalho e Emprego.'],
+  ['emergencia', 'Emergência e primeiros socorros', 'Como agir nos primeiros minutos de um incêndio ou de um acidente com vítima.'],
+  ['complementar', 'Cursos complementares', 'Temas que completam a gestão de segurança: produtos perigosos, trânsito e investigação de acidentes.'],
+];
+const grupoDe = c => c.categoria || 'nr';
+function menu() {
+  $('#cursos-menu').innerHTML = GRUPOS.map(([g, nome]) => {
+    const itens = Object.entries(CURSOS).filter(([, c]) => grupoDe(c) === g);
+    return itens.length ? `<div><h5>${nome}</h5>${itens.map(([k, c]) => `<a href="#/${k}" data-r="${k}">${c.icone} ${c.sigla}</a>`).join('')}</div>` : '';
+  }).join('');
+}
+document.addEventListener('click', e => {
+  const d = document.querySelector('.drop'); if (!d) return;
+  if (e.target.closest('#cursos-btn')) { d.classList.toggle('aberto'); $('#cursos-btn').setAttribute('aria-expanded', d.classList.contains('aberto')); }
+  else if (!e.target.closest('.drop-p') || e.target.closest('a')) d.classList.remove('aberto');
+});
 function home() {
-  const cards = Object.entries(CURSOS).map(([k, c]) => `
+  const card = ([k, c]) => `
     <a class="card" href="#/${k}" style="--c:${c.cor}">
       <div class="ic">${c.icone}</div>
       <div class="sg">${c.sigla}</div>
@@ -200,18 +225,23 @@ function home() {
       <div class="bar"><i style="width:${pct(k)}%"></i></div>
       <div class="pg">${pct(k)}% estudado</div>
       <div class="go">${feitos(k).length ? 'Continuar' : 'Começar'} →</div>
-    </a>`).join('');
+    </a>`;
+  const cards = GRUPOS.map(([g, nome, desc], n) => {
+    const itens = Object.entries(CURSOS).filter(([, c]) => grupoDe(c) === g);
+    if (!itens.length) return '';
+    return `${n ? `<h2 class="grupo-h">${nome}</h2><p class="grupo-d">${desc}</p>` : ''}<div class="cards ${n ? 'sub' : ''}">${itens.map(card).join('')}</div>`;
+  }).join('');
   $('#app').innerHTML = `
     <section class="hero"><div class="hero-in">
       <div>
         <div class="eyebrow">Material de apoio aos treinamentos</div>
-        <h1>Segurança do trabalho na prática: NR 10, NR 35 e NR 06</h1>
-        <p>Conteúdo organizado pelo programa de cada treinamento, com a legislação vigente, orientações para o dia a dia e vídeos de acidentes reais e de boas práticas. Estude antes e depois da aula presencial.</p>
+        <h1>Segurança do trabalho na prática</h1>
+        <p>${Object.keys(CURSOS).length} treinamentos — NR 06, 10, 11, 12, 18, 20, 33, 34 e 35, combate a incêndio, primeiros socorros e outros. Conteúdo organizado pelo programa de cada treinamento, com a legislação vigente, orientações para o dia a dia e vídeos de acidentes reais e de boas práticas. Estude antes e depois da aula presencial.</p>
       </div>
       <div class="hero-logo"><img src="https://validar.consegtreinar.com/logo.jpg" alt="CONSEG Treinar"></div>
     </div></section>
     <div class="wrap">
-      <div class="cards">${cards}</div>
+      ${cards}
       ${ESTAT ? `<section class="sec"><div class="numeros"><div><b>${ESTAT.alunos}</b><span>alunos treinados</span></div><div><b>${ESTAT.certificados_emitidos}</b><span>certificados emitidos</span></div><div><b>${ESTAT.horas_de_treinamento}</b><span>horas de treinamento</span></div><div><b>${ESTAT.cursos_publicados}</b><span>cursos</span></div></div></section>` : ''}
       <section class="sec"><div class="aviso"><b>Importante:</b> este site é material de apoio. Desde 16/07/2026, todos os treinamentos da NR-35 devem ser presenciais (item 35.4.5, Portaria MTE nº 1.259/2026). A NR-10 tem nova redação publicada (Portaria MTE nº 737/2026), que entra em vigor em 01/06/2027 — até lá vale o texto atual, e as mudanças estão sinalizadas no curso.</div></section>
       <section class="sec">
@@ -280,6 +310,8 @@ document.addEventListener('click', e => {
 
 function rota(topo = true) {
   const [, k, i] = location.hash.replace(/^#/, '').split('/');
+  menu();
+  document.querySelector('.drop').classList.toggle('on', !!k);
   document.querySelectorAll('#nav a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === (k || '')));
   $('#nav').classList.remove('aberto');
   k ? curso(k, i) : home();

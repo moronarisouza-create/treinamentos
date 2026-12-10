@@ -102,7 +102,7 @@ const auditar = (env, ator, acao, tabela, id, det) =>
 
 // ------------------------------------------------------------------ rotas públicas
 async function listaCursos(env) {
-  return todos(env, `SELECT c.codigo, c.sigla, c.titulo, c.carga_texto, c.carga_horas, c.validade_meses, c.segmento,
+  return todos(env, `SELECT c.codigo, c.sigla, c.titulo, c.carga_texto, c.carga_horas, c.validade_meses, c.segmento, c.categoria,
       c.cor, c.icone, c.ordem, e.modulos, e.videos, e.turmas, e.alunos, e.certificados_validos
     FROM cursos c JOIN v_estatisticas_cursos e ON e.curso_id = c.id WHERE c.publicado = 1 ORDER BY c.ordem`);
 }
@@ -115,7 +115,7 @@ async function autor(env) {
 }
 
 async function curso(env, codigo) {
-  const c = await um(env, `SELECT id, codigo, sigla, titulo, titulo_certificado, norma, segmento, carga_horas, carga_texto,
+  const c = await um(env, `SELECT id, codigo, sigla, titulo, titulo_certificado, norma, segmento, categoria, carga_horas, carga_texto,
     validade_meses, modalidade, cor, icone, aviso, atualizado_em FROM cursos WHERE codigo = ? AND publicado = 1`, codigo);
   if (!c) return null;
   const [vig, mods, vids, leg] = await Promise.all([
