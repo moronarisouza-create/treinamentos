@@ -196,7 +196,9 @@ async function criarTurma(env, b) {
     VALUES(?,?,?,?,?,?,?,?,?,?)`, uid, b.codigo, c.id, b.data_inicio, b.data_fim, b.periodo_texto, b.local, b.cidade_uf,
     b.carga_horas ?? c.carga_horas, b.status ?? 'concluida');
   const tid = r.meta.last_row_id;
-  const instr = b.instrutores?.length ? b.instrutores : [{ papel: 'Responsável Técnico / Instrutor' }];
+  const instr = b.instrutores?.length ? b.instrutores : [{ papel: 'Responsável Técnico / Instrutor' },
+    // NR 10 (e NR 10 Telecom): o engenheiro eletricista Rafael Boroto Pasitto assina junto
+    ...(String(b.curso).startsWith('nr10') ? [{ uid: 'bbsIxIheOEq-', papel: 'Engenheiro Eletricista' }] : [])];
   for (const i of instr) {
     const row = i.uid ? await um(env, 'SELECT id FROM instrutores WHERE uid = ?', i.uid) : await um(env, 'SELECT id FROM instrutores WHERE principal = 1');
     if (row) await exec(env, 'INSERT INTO turma_instrutores VALUES(?,?,?)', tid, row.id, i.papel);
