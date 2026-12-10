@@ -171,7 +171,7 @@ nr10tel: {
   vigencia: [
     ['NR-10 em vigor', 'Portaria MTE nº 598/2004 com alterações (Portaria MTPS nº 508/2016). A nova redação (Portaria MTE nº 737/2026) passa a valer em 01/06/2027.'],
     ['Compartilhamento de postes', 'Hoje vale a Resolução Conjunta ANEEL/Anatel nº 4/2014 (com a nº 1/1999) e a ABNT NBR 15214:2024. A Lei nº 15.570/2026 (DOU 07/12/2026) entra em vigor 180 dias após a publicação.'],
-    ['Norma da distribuidora', 'Cada detentora tem seu padrão de ocupação. No grupo EDP: PT.DT.RPI.00001 (2025). Siga sempre o projeto aprovado pela distribuidora.'],
+    ['Norma da distribuidora', 'Em Nova Venécia e região, a dona dos postes é a EDP Espírito Santo, que segue o padrão do grupo EDP PT.DT.RPI.00001 (2025). Siga sempre o projeto aprovado pela distribuidora.'],
     ['Reciclagem', 'Bienal, e também na troca de função ou de empresa, no retorno de afastamento superior a 3 meses e em mudanças nas instalações ou nos métodos de trabalho.']
   ],
   aviso2027: 'Duas mudanças chegam em 2027. A nova NR-10 (Portaria MTE nº 737/2026, vigência em 01/06/2027) integra o risco elétrico ao GRO/PGR, trata o arco elétrico como risco específico, prevê ensaios periódicos também de isolantes de baixa tensão e cria uma matriz de treinamentos por tipo de atividade, o que deve alcançar diretamente o trabalho em postes compartilhados. A Lei nº 15.570/2026 reorganiza o compartilhamento de postes, com prazo de até cinco anos para a regularização das ocupações. Até lá, vale o texto atual.',
