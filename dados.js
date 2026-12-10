@@ -183,8 +183,9 @@ nr10tel: {
       k: ['Regra de ouro: <b>toda rede é considerada energizada</b> até prova em contrário — e a rede da distribuidora o técnico de telecom nunca desenergiza.',
           'Fibra não dá choque; o que está ao redor dela dá.',
           'Treinamento básico de 40 h, reciclagem a cada 2 anos e autorização formal da empresa.'],
-      v: [['ZT1aY9k1YnE','NR-10 para provedores','Cleber Aguiar – SOS Provedor','orientação'],
-          ['Ek5DOv5CDOs','Técnico de fibra óptica sofre descarga da rede de alta tensão','Magaiver TV','acidente']] },
+      v: [['QGAFyVw8BXE','Trabalhador leva choque de alta tensão e fica preso ao poste – reportagem','Ric Record Paraná','acidente'],
+          ['nlIhByf9myg','Resgate após descarga elétrica em trabalhador de fibra óptica','Ric Record Maringá','acidente'],
+          ['ru3to0STHJo','Distância segura da rede de média tensão','JJ Elétrica','orientação']] },
 
     { t: 'O ambiente de trabalho do provedor: poste compartilhado, POP e cliente',
       r: ['<b>Poste compartilhado.</b> De cima para baixo: média tensão (primária), rede de baixa tensão (secundária) e neutro, iluminação pública e, por último, a <b>faixa de ocupação</b> destinada às telecomunicações. Cada ocupante tem um ponto de fixação; o primeiro ponto é reserva técnica da distribuidora. No padrão EDP, a faixa tem 500 mm e as redes ficam do mesmo lado da rede secundária.',
