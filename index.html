@@ -106,6 +106,10 @@
   .rodape .wrap { padding:30px 18px; display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:24px; font-size:13.5px; }
   .rodape b { color:#fff; }
   .rodape small { display:block; opacity:.75; margin-top:6px; }
+  .rod-inst { display:flex; gap:14px; align-items:flex-start; }
+  .rod-inst img { width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,.35); flex:none; }
+  .direitos { max-width:1180px; margin:0 auto; padding:14px 18px 26px; border-top:1px solid rgba(255,255,255,.15); font-size:12px; line-height:1.55; opacity:.7; }
+  img.av { object-fit:cover; }
   @media (max-width:900px) {
     .hero-in { grid-template-columns:1fr; padding-bottom:80px; } .hero-logo { display:none; } .hero h1 { font-size:28px; }
     .cards { grid-template-columns:1fr; }
@@ -142,6 +146,7 @@
 
 <footer class="rodape">
   <div class="wrap" id="rodape"></div>
+  <div class="direitos" id="direitos"></div>
 </footer>
 
 <script src="dados.js"></script>
@@ -158,8 +163,9 @@ const pct = k => Math.round(100 * feitos(k).length / CURSOS[k].modulos.length);
 function rodape() {
   $('#rodape').innerHTML = `
     <div><b>${AUTOR.empresa}</b><small>CNPJ ${AUTOR.cnpj}<br>${AUTOR.endereco}<br>${AUTOR.fones}</small></div>
-    <div><b>Elaboração e instrutor</b><small>${AUTOR.nome}<br>${AUTOR.cargo}<br>${AUTOR.registros.join(' · ')}</small></div>
+    <div class="rod-inst"><img src="foto.jpg" alt="Foto de ${AUTOR.nome}"><div><b>Elaboração e instrutor</b><small>${AUTOR.nome}<br>${AUTOR.cargo}<br>${AUTOR.registros.join(' · ')}</small></div></div>
     <div><b>Sobre este material</b><small>Material de apoio aos treinamentos presenciais. Não substitui a aula, a prática supervisionada nem a leitura integral das NRs. Legislação conferida em ${ATUALIZADO}.</small></div>`;
+  $('#direitos').innerHTML = `© ${new Date().getFullYear()} ${AUTOR.empresa} – CONSEG Treinar · CNPJ ${AUTOR.cnpj}. Todos os direitos autorais reservados. Textos, organização do conteúdo programático, materiais didáticos, marca e logotipo são de autoria e propriedade da CONSEG Treinar, protegidos pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pela Lei nº 9.279/1996 (Propriedade Industrial). É proibida a reprodução, distribuição ou uso comercial, total ou parcial, sem autorização prévia e por escrito. Os vídeos incorporados pertencem aos seus respectivos autores e canais; os textos das Normas Regulamentadoras e da legislação citada são atos oficiais de domínio público.`;
 }
 
 function home() {
@@ -188,7 +194,7 @@ function home() {
       <section class="sec">
         <h2>Elaboração e instrutor</h2>
         <div class="instrutor">
-          <div class="av">${ini(AUTOR.nome)}</div>
+          <img class="av" src="foto.jpg" alt="Foto de ${AUTOR.nome}">
           <div><b>${AUTOR.nome}</b><div>${AUTOR.cargo} · ${AUTOR.funcao}</div>
             <div class="tags">${AUTOR.registros.map(r => `<span class="tag">${r}</span>`).join('')}<span class="tag">${AUTOR.empresa}</span></div></div>
         </div>
