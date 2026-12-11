@@ -10,7 +10,7 @@
 //   GET  /api/site                       organização, instrutor principal, estatísticas e lista de cursos
 //   GET  /api/cursos                     lista de cursos com totais
 //   GET  /api/cursos/:codigo             curso completo (vigência, módulos, vídeos, legislação)
-//   GET  /api/conteudo                   tudo o que o site de treinamentos precisa, em uma chamada
+//   GET  /api/conteudo                   vitrine do site: cursos, conteúdo programático (títulos), vigência; sem o conteúdo das aulas
 //   GET  /api/estatisticas               totais gerais e por curso
 //   GET  /api/validar?c=NUMERO&k=CODIGO  validação de certificado (CPF mascarado)
 //
@@ -31,6 +31,7 @@
 //   POST  /api/aluno/entrar               {cpf,senha}
 //   POST  /api/aluno/sair
 //   GET   /api/aluno/painel               cursos matriculados, progresso, tentativas
+//   GET   /api/aluno/curso/:codigo        conteúdo completo das aulas (só se matriculado no curso)
 //   POST  /api/aluno/progresso            {curso,modulo,feito}
 //   POST  /api/aluno/prova/iniciar        {curso} 10 questões sorteadas (exige 100% dos módulos)
 //   POST  /api/aluno/prova/enviar         {prova,respostas[]} correção imediata; abaixo de 70% zera o progresso
@@ -143,6 +144,13 @@ async function curso(env, codigo) {
   return { ...c, vigencia: vig, legislacao: leg,
     modulos: mods.map((m) => ({ ordem: m.ordem, titulo: m.titulo, conteudo: JSON.parse(m.conteudo), pontos_chave: JSON.parse(m.pontos_chave),
       videos: vids.filter((v) => v.modulo_id === m.id).map(({ modulo_id, ...v }) => v) })) };
+}
+
+// vitrine pública: dados do curso e conteúdo programático (só os títulos dos módulos)
+async function cursoPublico(env, codigo) {
+  const c = await curso(env, codigo);
+  if (!c) return null;
+  return { ...c, modulos: c.modulos.map((m) => ({ ordem: m.ordem, titulo: m.titulo })), restrito: true };
 }
 
 async function estatisticas(env) {
@@ -494,12 +502,12 @@ export default {
         if (p === '/api/site') return json(req, { ...(await autor(env)), estatisticas: (await estatisticas(env)).gerais, cursos: await listaCursos(env) }, 200, 300);
         if (p === '/api/cursos') return json(req, await listaCursos(env), 200, 300);
         if (p.startsWith('/api/cursos/')) {
-          const c = await curso(env, decodeURIComponent(p.split('/')[3]));
+          const c = await cursoPublico(env, decodeURIComponent(p.split('/')[3]));
           return c ? json(req, c, 200, 300) : erro(req, 404, 'Curso não encontrado');
         }
         if (p === '/api/conteudo') {
           const lista = await listaCursos(env);
-          const cursos = []; for (const c of lista) cursos.push(await curso(env, c.codigo));
+          const cursos = []; for (const c of lista) cursos.push(await cursoPublico(env, c.codigo));
           return json(req, { ...(await autor(env)), atualizado: (await um(env, "SELECT valor FROM config WHERE chave='conteudo_atualizado_em'"))?.valor,
             estatisticas: (await estatisticas(env)).gerais, cursos }, 200, 300);
         }
@@ -514,6 +522,13 @@ export default {
         if (!s) return erro(req, 401, 'Sessão expirada. Entre novamente.');
         if (req.method === 'POST' && p === '/api/aluno/sair') { await exec(env, 'DELETE FROM sessoes WHERE id = ?', s.sessao_id); return json(req, { ok: true }); }
         if (req.method === 'GET' && p === '/api/aluno/painel') return json(req, await painel(env, s));
+        if (req.method === 'GET' && p.startsWith('/api/aluno/curso/')) {
+          // conteúdo completo só para quem está matriculado no curso
+          const codigo = decodeURIComponent(p.split('/')[4] || '');
+          if (!(await matriculaNoCurso(env, s.aluno_id, codigo))) return erro(req, 403, 'Conteúdo disponível apenas para alunos matriculados neste curso');
+          const c = await curso(env, codigo);
+          return c ? json(req, c) : erro(req, 404, 'Curso não encontrado');
+        }
         if (req.method === 'POST' && p === '/api/aluno/progresso') return json(req, await progresso(env, s, corpo));
         if (req.method === 'POST' && p === '/api/aluno/prova/iniciar') return json(req, await iniciarProva(env, s, corpo));
         if (req.method === 'POST' && p === '/api/aluno/prova/enviar') return json(req, await enviarProva(env, s, corpo));
@@ -530,6 +545,10 @@ export default {
         if (req.method === 'POST' && p === '/api/admin/alunos') return json(req, await salvarAluno(env, corpo), 201);
         if (req.method === 'POST' && p === '/api/admin/turmas') return json(req, await criarTurma(env, corpo), 201);
         if (req.method === 'GET' && p === '/api/admin/turmas') return json(req, await turmasAdmin(env));
+        if (req.method === 'GET' && p.startsWith('/api/admin/curso/')) {
+          const c = await curso(env, decodeURIComponent(p.split('/')[4] || ''));
+          return c ? json(req, c) : erro(req, 404, 'Curso não encontrado');
+        }
         if (req.method === 'GET' && p === '/api/admin/desempenho') return json(req, await desempenhoAdmin(env));
         if (req.method === 'POST' && p === '/api/admin/matriculas') return json(req, await matricular(env, corpo), 201);
         if (req.method === 'POST' && p === '/api/admin/acesso') return json(req, await codigoNovoAdmin(env, corpo));

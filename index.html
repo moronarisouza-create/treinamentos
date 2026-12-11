@@ -136,6 +136,11 @@
     .drop-p { position:static; width:auto; box-shadow:none; padding:4px 0; grid-template-columns:1fr; }
     .painel { padding:20px; }
   }
+  /* vitrine */
+  .prog-lista { margin:8px 0 0; padding-left:20px; font-size:14px; line-height:1.5; } .prog-lista li { margin:6px 0; }
+  .bloqueio { text-align:center; padding:34px 26px; } .bloqueio .cad { font-size:38px; } .bloqueio h2 { margin:6px 0 8px; }
+  .bloqueio p { color:var(--cinza); max-width:560px; margin:0 auto 14px; } .acoes-b { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .ficha { padding-left:18px; line-height:1.8; } .ficha b { color:var(--esc); }
   /* área do aluno */
   .al-wrap { max-width:1100px; margin:30px auto 60px; padding:0 18px; }
   .al-grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
@@ -226,7 +231,8 @@ async function carregarBanco() {
     Object.keys(CURSOS).forEach(k => delete CURSOS[k]);
     for (const c of d.cursos) CURSOS[c.codigo] = { categoria: c.categoria, sigla: c.sigla, titulo: c.titulo, carga: c.carga_texto, cor: c.cor, icone: c.icone,
       vigencia: c.vigencia.map(v => [v.rotulo, v.texto]), aviso2027: c.aviso || undefined,
-      modulos: c.modulos.map(m => ({ t: m.titulo, r: m.conteudo, k: m.pontos_chave, v: m.videos.map(v => [v.youtube_id, v.titulo, v.canal, v.tipo]) })) };
+      validade: c.validade_meses, cargaHoras: c.carga_horas, legislacao: c.legislacao || [],
+      modulos: c.modulos.map(m => ({ t: m.titulo })) };
     ATUAL = d.atualizado || ATUAL; ESTAT = d.estatisticas;
     rodape(); rota(false);
   } catch (e) { /* sem conexão com o banco: segue com dados.js */ }
@@ -236,7 +242,7 @@ const ini = n => n.split(' ').filter(p => p.length > 2).slice(0, 2).map(p => p[0
 /* progresso salvo apenas neste navegador */
 const PROG = (() => { try { return JSON.parse(localStorage.getItem('conseg-prog') || '{}'); } catch (e) { return {}; } })();
 function salvar() { try { localStorage.setItem('conseg-prog', JSON.stringify(PROG)); } catch (e) {} }
-const feitos = k => (MAT(k) ? MAT(k).feitos : (PROG[k] || []));
+const feitos = k => (MAT(k) ? MAT(k).feitos : (PROG[k] || []));  // PROG: só usado pelo proprietário na pré-visualização
 const pct = k => Math.round(100 * feitos(k).length / CURSOS[k].modulos.length);
 
 function rodape() {
@@ -271,9 +277,8 @@ function home() {
       <div class="sg">${c.sigla}</div>
       <div class="tt">${c.titulo}</div>
       <div class="meta">${c.carga} · ${c.modulos.length} módulos</div>
-      <div class="bar"><i style="width:${pct(k)}%"></i></div>
-      <div class="pg">${pct(k)}% estudado</div>
-      <div class="go">${feitos(k).length ? 'Continuar' : 'Começar'} →</div>
+      ${MAT(k) ? `<div class="bar"><i style="width:${pct(k)}%"></i></div><div class="pg">${pct(k)}% estudado</div>` : `<div class="pg">${c.validade ? `Certificado válido por ${c.validade} meses` : 'Treinamento presencial com material on-line'}</div>`}
+      <div class="go">${MAT(k) ? (feitos(k).length ? 'Continuar' : 'Começar') : 'Ver detalhes'} →</div>
     </a>`;
   const cards = GRUPOS.map(([g, nome, desc], n) => {
     const itens = Object.entries(CURSOS).filter(([, c]) => grupoDe(c) === g);
@@ -313,6 +318,63 @@ function videoCard([id, titulo, canal, tipo]) {
 }
 
 function curso(k, i) {
+  const c = CURSOS[k]; if (!c) return home();
+  if (c.completo) return cursoAula(k, i);
+  if ((MAT(k) || ADM) && !c.carregando) {
+    c.carregando = true;
+    $('#app').innerHTML = '<div class="wrap" style="padding:60px 0"><p>Carregando o conteúdo do curso…</p></div>';
+    carregarConteudo(k).then(() => { c.carregando = false; rota(false); }).catch(e => { c.carregando = false; vitrine(k, e.message); });
+    return;
+  }
+  if (!c.carregando) vitrine(k);
+}
+async function carregarConteudo(k) {
+  const d = MAT(k) ? await api('/api/aluno/curso/' + encodeURIComponent(k)) : await api('/api/admin/curso/' + encodeURIComponent(k), undefined, ADM);
+  Object.assign(CURSOS[k], { completo: true, modulos: d.modulos.map(m => ({ t: m.titulo, r: m.conteudo, k: m.pontos_chave, v: m.videos.map(v => [v.youtube_id, v.titulo, v.canal, v.tipo]) })) });
+}
+function vitrine(k, erroMsg) {
+  const c = CURSOS[k];
+  const zap = 'https://wa.me/5527998014161?text=' + encodeURIComponent(`Olá! Tenho interesse no treinamento ${c.sigla} – ${c.titulo}.`);
+  const vig = (c.vigencia || []).map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
+  $('#app').innerHTML = `
+    <section class="curso-hd"><div class="wrap">
+      <div class="sg">${c.icone} ${c.sigla}</div><h1>${c.titulo}</h1>
+      <div class="meta">${c.carga}${c.validade ? ` · validade do certificado: ${c.validade} meses` : ''} · ${c.modulos.length} módulos · instrutor ${AUTOR.nome} (${AUTOR.registros.join(' · ')})</div>
+    </div></section>
+    <div class="wrap layout">
+      <aside class="side" style="display:block">
+        <h3>Conteúdo programático</h3>
+        <ol class="prog-lista">${c.modulos.map(x => `<li>${x.t}</li>`).join('')}</ol>
+      </aside>
+      <div class="main">
+        ${erroMsg ? `<div class="msg erro" style="display:block;margin-bottom:14px">${esc(erroMsg)}</div>` : ''}
+        <div class="painel bloqueio">
+          <div class="cad">🔒</div>
+          <h2>Conteúdo exclusivo para alunos matriculados</h2>
+          <p>As aulas, os vídeos selecionados e a avaliação final deste treinamento ficam disponíveis na área do aluno para quem está matriculado em uma turma.</p>
+          <div class="acoes-b">
+            <a class="btn" href="#/aluno">${TOKEN ? 'Ir para a área do aluno' : 'Já sou aluno – entrar'}</a>
+            <a class="btn claro" href="${zap}" target="_blank" rel="noopener">Quero me matricular</a>
+          </div>
+          ${TOKEN && PAINEL && !MAT(k) ? '<p class="nota">Você está conectado, mas não está matriculado neste curso. Fale com o instrutor para se matricular.</p>' : ''}
+        </div>
+        <div class="painel" style="margin-top:18px">
+          <h2 style="margin-top:0">Sobre o treinamento</h2>
+          <ul class="ficha">
+            <li><b>Carga horária:</b> ${c.carga}</li>
+            ${c.validade ? `<li><b>Validade do certificado:</b> ${c.validade} meses</li>` : ''}
+            <li><b>Módulos:</b> ${c.modulos.length}</li>
+            <li><b>Avaliação:</b> 10 questões de múltipla escolha, nota mínima de 70%</li>
+            <li><b>Certificado:</b> com QR code e validação on-line em validar.consegtreinar.com</li>
+          </ul>
+          ${vig ? `<h3>Legislação e requisitos</h3><div class="vig">${vig}</div>` : ''}
+          ${c.aviso2027 ? `<div class="aviso"><b>${k.startsWith('nr10') ? 'O que muda em 2027:' : 'Atenção:'}</b> ${c.aviso2027}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function cursoAula(k, i) {
   const c = CURSOS[k]; if (!c) return home();
   i = Math.min(Math.max(parseInt(i || 1, 10), 1), c.modulos.length);
   const m = c.modulos[i - 1];
@@ -357,9 +419,9 @@ function curso(k, i) {
       try { const r = await api('/api/aluno/progresso', { curso: k, modulo: i, feito: !feito }); mt.feitos = r.feitos;
         mt.progresso = Math.round(100 * r.feitos.length / mt.modulos_total); mt.prova_liberada = !mt.aprovado_na_prova && r.feitos.length === mt.modulos_total; }
       catch (er) { alertaCurso(er.message); }
-      return curso(k, i);
+      return cursoAula(k, i);
     }
-    const f = new Set(feitos(k)); f.has(i) ? f.delete(i) : f.add(i); PROG[k] = [...f]; salvar(); curso(k, i);
+    const f = new Set(feitos(k)); f.has(i) ? f.delete(i) : f.add(i); PROG[k] = [...f]; salvar(); cursoAula(k, i);
   };
 }
 
@@ -425,7 +487,7 @@ function telaAluno() {
     <div class="aviso-al"><span>Estude todos os módulos e marque cada um como estudado. Com 100% do curso concluído, a avaliação final é liberada: 10 questões de múltipla escolha, nota mínima ${P.minimo_pct}%.</span></div>
     ${cards || '<div class="painel">Nenhuma matrícula encontrada. Fale com o instrutor.</div>'}
   </div>`;
-  $('#sair').onclick = async () => { try { await api('/api/aluno/sair', {}); } catch (e) {} guardarToken(''); PAINEL = null; location.hash = '#/aluno'; rota(); };
+  $('#sair').onclick = async () => { try { await api('/api/aluno/sair', {}); } catch (e) {} guardarToken(''); PAINEL = null; location.hash = '#/aluno'; location.reload(); };
 }
 
 function telaLogin() {
@@ -582,7 +644,7 @@ function telaInstrutor() {
     <section class="sec"><h2>Desempenho dos alunos</h2><div id="desemp">Carregando…</div></section>
   </div>`;
   ['#m-cpf', '#c-cpf'].forEach(s => mascaraCpf($(s)));
-  $('#adm-sair').onclick = () => { ADM = ''; try { sessionStorage.removeItem('conseg-adm'); } catch (e) {} telaInstrutor(); };
+  $('#adm-sair').onclick = () => { ADM = ''; try { sessionStorage.removeItem('conseg-adm'); } catch (e) {} location.reload(); };
   const cartaoCodigo = (r, nome) => `Código de acesso de <b>${esc(nome || r.cpf)}</b>:<div class="codigo">${esc(r.codigo_acesso)}</div>
     Mensagem para enviar ao aluno:<br><i>"Seu acesso à área do aluno da CONSEG Treinar: entre em https://treinamentos.consegtreinar.com/#/aluno, clique em Primeiro acesso e use seu CPF e o código ${esc(r.codigo_acesso)} (válido por 30 dias)."</i>`;
   const turmas = async () => { const t = await api('/api/admin/turmas', undefined, ADM);
