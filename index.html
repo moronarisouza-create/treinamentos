@@ -136,6 +136,12 @@
     .drop-p { position:static; width:auto; box-shadow:none; padding:4px 0; grid-template-columns:1fr; }
     .painel { padding:20px; }
   }
+  /* contato */
+  .contato { margin-top:12px; } .contato b { display:block; margin-bottom:4px; }
+  .contato a { display:block; color:#fff; text-decoration:none; font-size:14px; padding:3px 0; } .contato a:hover { text-decoration:underline; }
+  .zap-flutuante { position:fixed; right:18px; bottom:18px; width:56px; height:56px; border-radius:50%; background:#25D366; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.25); z-index:40; }
+  .zap-flutuante:hover { transform:scale(1.06); }
+  @media print { .zap-flutuante { display:none; } }
   /* vitrine */
   .prog-lista { margin:8px 0 0; padding-left:20px; font-size:14px; line-height:1.5; } .prog-lista li { margin:6px 0; }
   .bloqueio { text-align:center; padding:34px 26px; } .bloqueio .cad { font-size:38px; } .bloqueio h2 { margin:6px 0 8px; }
@@ -210,6 +216,9 @@
 
 <main id="app"></main>
 
+<a class="zap-flutuante" id="zap-flutuante" target="_blank" rel="noopener" aria-label="Falar pelo WhatsApp">
+  <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.4c-2.1 0-4.1-.6-5.9-1.7l-.4-.3-3.8 1.2 1.2-3.7-.3-.4a10.4 10.4 0 0 1-1.7-5.7C5.1 10 10 5.2 16 5.2S26.9 10 26.9 15.9 22 26.4 16 26.4zm6-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.5 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4z"/></svg>
+</a>
 <footer class="rodape">
   <div class="wrap" id="rodape"></div>
   <div class="direitos" id="direitos"></div>
@@ -245,9 +254,13 @@ function salvar() { try { localStorage.setItem('conseg-prog', JSON.stringify(PRO
 const feitos = k => (MAT(k) ? MAT(k).feitos : (PROG[k] || []));  // PROG: só usado pelo proprietário na pré-visualização
 const pct = k => Math.round(100 * feitos(k).length / CURSOS[k].modulos.length);
 
+const CONTATO = { fone: '(27) 3600-1065', tel: 'tel:+552736001065', zap: 'https://wa.me/552736001065' };
+const linkZap = msg => CONTATO.zap + '?text=' + encodeURIComponent(msg);
+
 function rodape() {
   $('#rodape').innerHTML = `
-    <div><b>${AUTOR.empresa}</b><small>CNPJ ${AUTOR.cnpj}<br>${AUTOR.endereco}<br>${AUTOR.fones}</small></div>
+    <div><b>${AUTOR.empresa}</b><small>CNPJ ${AUTOR.cnpj}<br>${AUTOR.endereco}</small>
+      <div class="contato"><b>Fale com a CONSEG</b><a href="${CONTATO.tel}">📞 ${CONTATO.fone}</a><a href="${linkZap('Olá! Gostaria de informações sobre os treinamentos da CONSEG.')}" target="_blank" rel="noopener">💬 WhatsApp ${CONTATO.fone}</a></div></div>
     <div class="rod-inst"><img src="foto.jpg" alt="Foto de ${AUTOR.nome}"><div><b>Elaboração e instrutor</b><small>${AUTOR.nome}<br>${AUTOR.cargo}<br>${AUTOR.registros.join(' · ')}</small></div></div>
     <div><b>Sobre este material</b><small>Material de apoio aos treinamentos presenciais. Não substitui a aula, a prática supervisionada nem a leitura integral das NRs. Legislação conferida em ${ATUAL}.</small></div>`;
   $('#direitos').innerHTML = `© ${new Date().getFullYear()} ${AUTOR.empresa} – CONSEG Treinar · CNPJ ${AUTOR.cnpj}. Todos os direitos autorais reservados. Textos, organização do conteúdo programático, materiais didáticos, marca e logotipo são de autoria e propriedade da CONSEG Treinar, protegidos pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pela Lei nº 9.279/1996 (Propriedade Industrial). É proibida a reprodução, distribuição ou uso comercial, total ou parcial, sem autorização prévia e por escrito. Os vídeos incorporados pertencem aos seus respectivos autores e canais; os textos das Normas Regulamentadoras e da legislação citada são atos oficiais de domínio público.`;
@@ -334,7 +347,7 @@ async function carregarConteudo(k) {
 }
 function vitrine(k, erroMsg) {
   const c = CURSOS[k];
-  const zap = 'https://wa.me/5527998014161?text=' + encodeURIComponent(`Olá! Tenho interesse no treinamento ${c.sigla} – ${c.titulo}.`);
+  const zap = linkZap(`Olá! Tenho interesse no treinamento ${c.sigla} – ${c.titulo}.`);
   const vig = (c.vigencia || []).map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   $('#app').innerHTML = `
     <section class="curso-hd"><div class="wrap">
@@ -500,7 +513,7 @@ function telaLogin() {
         <label for="e-senha">Senha</label><input id="e-senha" type="password" autocomplete="current-password" required>
         <button class="btn" type="submit">Entrar</button>
         <div class="msg" id="e-msg"></div>
-        <p class="nota">Esqueceu a senha? Peça um novo código de acesso ao instrutor: ${esc(AUTOR.fones)}.</p>
+        <p class="nota">Esqueceu a senha? Peça um novo código de acesso: <a href="${CONTATO.tel}">${CONTATO.fone}</a> ou <a href="${linkZap('Olá! Preciso de um novo código de acesso à área do aluno.')}" target="_blank" rel="noopener">WhatsApp</a>.</p>
       </form>
       <form class="painel form" id="f-ativar" autocomplete="off">
         <h2 style="margin-top:0">Primeiro acesso</h2>
@@ -682,6 +695,7 @@ function rota(topo = true) {
   if (topo) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', rota);
+$('#zap-flutuante').href = linkZap('Olá! Gostaria de informações sobre os treinamentos da CONSEG.');
 rodape(); rota(); carregarBanco().then(carregarAluno).then(() => rota(false));
 </script>
 </body>
