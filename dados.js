@@ -14,7 +14,7 @@ const AUTOR = {
   empresa: 'CONSEG Treinamentos e Consultoria',
   cnpj: '48.743.754/0001-68',
   endereco: 'Rua Sergipe, 56 – Sernamby · São Mateus/ES',
-  fones: '(27) 3600-1065 · (27) 99801-4161'
+  fones: '(27) 3600-1065 (ligação e WhatsApp)'
 };
 
 /* v = vídeo: [id do YouTube, título, canal, tipo]  tipo: 'acidente' | 'orientação' */
