@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Treinamentos CONSEG – Segurança do Trabalho</title>
-<meta name="description" content="Material de apoio aos treinamentos de NR-10, NR-35 e NR-06 da CONSEG Treinamentos e Consultoria.">
+<meta name="description" content="Treinamentos de segurança do trabalho da CONSEG nas modalidades EAD e semipresencial, conforme o Anexo II da NR-01.">
 <link rel="icon" href="https://validar.consegtreinar.com/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -193,6 +193,16 @@
   .tab { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
   .tab th, .tab td { padding:8px 10px; border-bottom:1px solid var(--linha); text-align:left; }
   .tab th { background:var(--fundo); color:var(--esc); }
+  .mod-tag { display:inline-block; font-size:11.5px; font-weight:600; padding:3px 10px; border-radius:999px; background:#EFF8FF; color:#175CD3; margin-top:6px; }
+  .mod-tag.semipresencial { background:#FFF4ED; color:#B93815; } .mod-tag.presencial { background:var(--fundo); color:var(--cinza); }
+  .tempo { background:var(--claro); border-radius:12px; padding:10px 14px; font-size:13.5px; color:var(--esc); margin:14px 0; }
+  .tempo .bar { margin:6px 0 0; }
+  .duv { margin-top:22px; border-top:1px solid var(--linha); padding-top:14px; }
+  .duv textarea, .form textarea { width:100%; min-height:80px; font:inherit; padding:10px; border:1px solid var(--linha); border-radius:10px; }
+  .duv-item { background:#fff; border:1px solid var(--linha); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:14px; }
+  .duv-item .r { margin-top:6px; padding:8px 10px; background:var(--claro); border-radius:8px; }
+  .proj h2 { color:var(--esc); margin-top:26px; } .proj td, .proj th { vertical-align:top; }
+  #desemp { overflow-x:auto; }
   .aviso-al { background:#EFF8FF; border:1px solid #B2DDFF; color:#175CD3; border-radius:14px; padding:12px 16px; font-size:14px; margin-bottom:18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
   @media (max-width:800px) { .al-grid { grid-template-columns:1fr; } .chip { margin-left:0; } .tab { display:block; overflow-x:auto; } }
 </style>
@@ -241,7 +251,9 @@ async function carregarBanco() {
     for (const c of d.cursos) CURSOS[c.codigo] = { categoria: c.categoria, sigla: c.sigla, titulo: c.titulo, carga: c.carga_texto, cor: c.cor, icone: c.icone,
       vigencia: c.vigencia.map(v => [v.rotulo, v.texto]), aviso2027: c.aviso || undefined,
       validade: c.validade_meses, cargaHoras: c.carga_horas, legislacao: c.legislacao || [],
-      modulos: c.modulos.map(m => ({ t: m.titulo })) };
+      modalidade: c.modalidade || 'presencial', ead: c.carga_ead_horas, pratica: c.carga_pratica_horas, prazo: c.prazo_dias,
+      dedicacao: c.dedicacao_diaria_min, maxDia: c.max_horas_dia, projeto: !!c.projeto_publicado,
+      modulos: c.modulos.map(m => ({ t: m.titulo, min: m.minutos_minimos })) };
     ATUAL = d.atualizado || ATUAL; ESTAT = d.estatisticas;
     rodape(); rota(false);
   } catch (e) { /* sem conexão com o banco: segue com dados.js */ }
@@ -256,13 +268,22 @@ const pct = k => Math.round(100 * feitos(k).length / CURSOS[k].modulos.length);
 
 const CONTATO = { fone: '(27) 3600-1065', tel: 'tel:+552736001065', zap: 'https://wa.me/552736001065' };
 const linkZap = msg => CONTATO.zap + '?text=' + encodeURIComponent(msg);
+const NOME_MOD = { ead: 'EAD – 100% a distância', semipresencial: 'Semipresencial – teoria EAD + prática presencial', presencial: 'Presencial' };
+const horas = h => (h == null ? '' : String(h).replace('.', ',') + ' h');
+const minTxt = s => { const m = Math.floor((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
+function textoModalidade(c) {
+  const m = c.modalidade || 'presencial';
+  if (m === 'ead') return `Treinamento 100% a distância (EAD), conforme o item 1.7.9 e o Anexo II da NR-01. Carga horária de ${horas(c.ead || c.cargaHoras)}, com login individual, tempo de estudo registrado, avaliação on-line e certificado emitido após resultado satisfatório.`;
+  if (m === 'semipresencial') return `Treinamento semipresencial: a teoria (${horas(c.ead)}) é feita nesta plataforma, em EAD, conforme o Anexo II da NR-01; a prática (${horas(c.pratica)}) é presencial, com instrutor, porque a norma exige (NR-01, item 1.7.9.1). O certificado é emitido depois das duas etapas.`;
+  return 'Treinamento presencial. O conteúdo desta página é material de estudo e não substitui a aula presencial.';
+}
 
 function rodape() {
   $('#rodape').innerHTML = `
     <div><b>${AUTOR.empresa}</b><small>CNPJ ${AUTOR.cnpj}<br>${AUTOR.endereco}</small>
       <div class="contato"><b>Fale com a CONSEG</b><a href="${CONTATO.tel}">📞 ${CONTATO.fone}</a><a href="${linkZap('Olá! Gostaria de informações sobre os treinamentos da CONSEG.')}" target="_blank" rel="noopener">💬 WhatsApp ${CONTATO.fone}</a></div></div>
     <div class="rod-inst"><img src="foto.jpg" alt="Foto de ${AUTOR.nome}"><div><b>Elaboração e instrutor</b><small>${AUTOR.nome}<br>${AUTOR.cargo}<br>${AUTOR.registros.join(' · ')}</small></div></div>
-    <div><b>Sobre este material</b><small>Material de apoio aos treinamentos presenciais. Não substitui a aula, a prática supervisionada nem a leitura integral das NRs. Legislação conferida em ${ATUAL}.</small></div>`;
+    <div><b>Sobre os treinamentos</b><small>Treinamentos nas modalidades EAD e semipresencial conforme o item 1.7.9 e o Anexo II da NR-01, e presenciais quando a norma exige. Projeto pedagógico de cada curso disponível na página do curso. Legislação conferida em ${ATUAL}.</small></div>`;
   $('#direitos').innerHTML = `© ${new Date().getFullYear()} ${AUTOR.empresa} – CONSEG Treinar · CNPJ ${AUTOR.cnpj}. Todos os direitos autorais reservados. Textos, organização do conteúdo programático, materiais didáticos, marca e logotipo são de autoria e propriedade da CONSEG Treinar, protegidos pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pela Lei nº 9.279/1996 (Propriedade Industrial). É proibida a reprodução, distribuição ou uso comercial, total ou parcial, sem autorização prévia e por escrito. Os vídeos incorporados pertencem aos seus respectivos autores e canais; os textos das Normas Regulamentadoras e da legislação citada são atos oficiais de domínio público.`;
 }
 
@@ -290,7 +311,8 @@ function home() {
       <div class="sg">${c.sigla}</div>
       <div class="tt">${c.titulo}</div>
       <div class="meta">${c.carga} · ${c.modulos.length} módulos</div>
-      ${MAT(k) ? `<div class="bar"><i style="width:${pct(k)}%"></i></div><div class="pg">${pct(k)}% estudado</div>` : `<div class="pg">${c.validade ? `Certificado válido por ${c.validade} meses` : 'Treinamento presencial com material on-line'}</div>`}
+      <div><span class="mod-tag ${c.modalidade || 'presencial'}">${c.modalidade === 'ead' ? 'EAD' : c.modalidade === 'semipresencial' ? 'Semipresencial' : 'Presencial'}</span></div>
+      ${MAT(k) ? `<div class="bar"><i style="width:${pct(k)}%"></i></div><div class="pg">${pct(k)}% estudado</div>` : `<div class="pg">${c.validade ? `Certificado válido por ${c.validade} meses` : 'Certificado de conclusão'}</div>`}
       <div class="go">${MAT(k) ? (feitos(k).length ? 'Continuar' : 'Começar') : 'Ver detalhes'} →</div>
     </a>`;
   const cards = GRUPOS.map(([g, nome, desc], n) => {
@@ -301,16 +323,16 @@ function home() {
   $('#app').innerHTML = `
     <section class="hero"><div class="hero-in">
       <div>
-        <div class="eyebrow">Material de apoio aos treinamentos</div>
+        <div class="eyebrow">Treinamentos EAD e semipresenciais · NR-01, Anexo II</div>
         <h1>Segurança do trabalho na prática</h1>
-        <p>${Object.keys(CURSOS).length} treinamentos — NR 06, 10, 11, 12, 18, 20, 33, 34 e 35, combate a incêndio, primeiros socorros e outros. Conteúdo organizado pelo programa de cada treinamento, com a legislação vigente, orientações para o dia a dia e vídeos de acidentes reais e de boas práticas. Estude antes e depois da aula presencial.</p>
+        <p>${Object.keys(CURSOS).length} treinamentos — NR 06, 10, 11, 12, 18, 20, 33, 34 e 35, combate a incêndio, primeiros socorros e outros. Teoria a distância, com login individual, tempo de estudo registrado e avaliação on-line; prática presencial com instrutor quando a norma exige. Conteúdo organizado pelo programa de cada treinamento, com a legislação vigente e vídeos de acidentes reais e de boas práticas.</p>
       </div>
       <div class="hero-logo"><img src="https://validar.consegtreinar.com/logo.jpg" alt="CONSEG Treinar"></div>
     </div></section>
     <div class="wrap">
       ${cards}
       ${ESTAT ? `<section class="sec"><div class="numeros"><div><b>${ESTAT.alunos}</b><span>alunos treinados</span></div><div><b>${ESTAT.certificados_emitidos}</b><span>certificados emitidos</span></div><div><b>${ESTAT.horas_de_treinamento}</b><span>horas de treinamento</span></div><div><b>${ESTAT.cursos_publicados}</b><span>cursos</span></div></div></section>` : ''}
-      <section class="sec"><div class="aviso"><b>Importante:</b> este site é material de apoio. Desde 16/07/2026, todos os treinamentos da NR-35 devem ser presenciais (item 35.4.5, Portaria MTE nº 1.259/2026). A NR-10 tem nova redação publicada (Portaria MTE nº 737/2026), que entra em vigor em 01/06/2027 — até lá vale o texto atual, e as mudanças estão sinalizadas no curso.</div></section>
+      <section class="sec"><div class="aviso"><b>Modalidades:</b> os treinamentos são oferecidos a distância (EAD) ou de forma semipresencial, conforme o item 1.7.9 e o Anexo II da NR-01. Quando a norma exige prática, ela é feita presencialmente, com instrutor da CONSEG, em data e local agendados com a empresa. NR-35 e NR-18 (básico) são 100% presenciais: desde 16/07/2026, todos os treinamentos da NR-35 devem ser presenciais (item 35.4.5, Portaria MTE nº 1.259/2026). A NR-10 tem nova redação publicada (Portaria MTE nº 737/2026), que entra em vigor em 01/06/2027 — até lá vale o texto atual, e as mudanças estão sinalizadas no curso.</div></section>
       <section class="sec">
         <h2>Elaboração e instrutor</h2>
         <div class="instrutor">
@@ -343,7 +365,7 @@ function curso(k, i) {
 }
 async function carregarConteudo(k) {
   const d = MAT(k) ? await api('/api/aluno/curso/' + encodeURIComponent(k)) : await api('/api/admin/curso/' + encodeURIComponent(k), undefined, ADM);
-  Object.assign(CURSOS[k], { completo: true, modulos: d.modulos.map(m => ({ t: m.titulo, r: m.conteudo, k: m.pontos_chave, v: m.videos.map(v => [v.youtube_id, v.titulo, v.canal, v.tipo]) })) });
+  Object.assign(CURSOS[k], { completo: true, modulos: d.modulos.map(m => ({ t: m.titulo, min: m.minutos_minimos, r: m.conteudo, k: m.pontos_chave, v: m.videos.map(v => [v.youtube_id, v.titulo, v.canal, v.tipo]) })) });
 }
 function vitrine(k, erroMsg) {
   const c = CURSOS[k];
@@ -353,6 +375,7 @@ function vitrine(k, erroMsg) {
     <section class="curso-hd"><div class="wrap">
       <div class="sg">${c.icone} ${c.sigla}</div><h1>${c.titulo}</h1>
       <div class="meta">${c.carga}${c.validade ? ` · validade do certificado: ${c.validade} meses` : ''} · ${c.modulos.length} módulos · instrutor ${AUTOR.nome} (${AUTOR.registros.join(' · ')})</div>
+      <span class="mod-tag ${c.modalidade || 'presencial'}">${NOME_MOD[c.modalidade || 'presencial']}</span>
     </div></section>
     <div class="wrap layout">
       <aside class="side" style="display:block">
@@ -364,7 +387,7 @@ function vitrine(k, erroMsg) {
         <div class="painel bloqueio">
           <div class="cad">🔒</div>
           <h2>Conteúdo exclusivo para alunos matriculados</h2>
-          <p>As aulas, os vídeos selecionados e a avaliação final deste treinamento ficam disponíveis na área do aluno para quem está matriculado em uma turma.</p>
+          <p>${c.modalidade === 'presencial' ? 'O material de estudo e os vídeos deste treinamento ficam disponíveis na área do aluno para quem está matriculado em uma turma.' : 'As aulas a distância, os vídeos, o canal de dúvidas e a avaliação final deste treinamento ficam na área do aluno, com acesso por CPF e senha, para quem está matriculado em uma turma.'}</p>
           <div class="acoes-b">
             <a class="btn" href="#/aluno">${TOKEN ? 'Ir para a área do aluno' : 'Já sou aluno – entrar'}</a>
             <a class="btn claro" href="${zap}" target="_blank" rel="noopener">Quero me matricular</a>
@@ -374,12 +397,18 @@ function vitrine(k, erroMsg) {
         <div class="painel" style="margin-top:18px">
           <h2 style="margin-top:0">Sobre o treinamento</h2>
           <ul class="ficha">
-            <li><b>Carga horária:</b> ${c.carga}</li>
+            <li><b>Modalidade:</b> ${NOME_MOD[c.modalidade || 'presencial']}</li>
+            <li><b>Carga horária:</b> ${c.carga}${c.modalidade === 'semipresencial' ? ` (${horas(c.ead)} a distância + ${horas(c.pratica)} de prática presencial)` : ''}</li>
+            ${c.modalidade !== 'presencial' && c.prazo ? `<li><b>Prazo para concluir:</b> ${c.prazo} dias a partir da matrícula</li>` : ''}
+            ${c.modalidade !== 'presencial' && c.dedicacao ? `<li><b>Dedicação recomendada:</b> pelo menos ${c.dedicacao} minutos por dia, até ${horas(c.maxDia || 8)} por dia</li>` : ''}
             ${c.validade ? `<li><b>Validade do certificado:</b> ${c.validade} meses</li>` : ''}
-            <li><b>Módulos:</b> ${c.modulos.length}</li>
-            <li><b>Avaliação:</b> 10 questões de múltipla escolha, nota mínima de 70%</li>
+            <li><b>Módulos:</b> ${c.modulos.length}${c.modalidade !== 'presencial' && c.modulos[0]?.min ? `, cada um com tempo mínimo de estudo de ${c.modulos[0].min} minutos` : ''}</li>
+            <li><b>Avaliação:</b> 10 questões de múltipla escolha sobre situações de trabalho; resultado satisfatório com 70% ou mais${c.modalidade === 'semipresencial' ? '; a prática presencial também é avaliada' : ''}</li>
+            ${c.modalidade !== 'presencial' ? '<li><b>Dúvidas:</b> canal com o instrutor dentro da área do aluno, resposta em até 2 dias úteis</li>' : ''}
             <li><b>Certificado:</b> com QR code e validação on-line em validar.consegtreinar.com</li>
           </ul>
+          <div class="aviso" style="margin-top:14px">${textoModalidade(c)}</div>
+          ${c.projeto ? `<p style="margin-top:14px"><a class="btn claro" href="#/projeto/${k}">Ver o projeto pedagógico deste curso</a></p>` : ''}
           ${vig ? `<h3>Legislação e requisitos</h3><div class="vig">${vig}</div>` : ''}
           ${c.aviso2027 ? `<div class="aviso"><b>${k.startsWith('nr10') ? 'O que muda em 2027:' : 'Atenção:'}</b> ${c.aviso2027}</div>` : ''}
         </div>
@@ -395,6 +424,9 @@ function cursoAula(k, i) {
     <a href="#/${k}/${j + 1}" class="${j + 1 === i ? 'on' : ''} ${feitos(k).includes(j + 1) ? 'ok' : ''}"><span class="n">${feitos(k).includes(j + 1) ? '✓' : j + 1}</span><span>${x.t}</span></a>`).join('');
   const vig = c.vigencia.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   const feito = feitos(k).includes(i);
+  const mt = MAT(k), ead = mt && mt.modalidade !== 'presencial';
+  const tMod = ead ? (mt.tempo?.modulos.find(x => x.ordem === i) || { segundos: 0, minutos_minimos: m.min || 0 }) : null;
+  const falta = ead ? Math.max(0, tMod.minutos_minimos * 60 - tMod.segundos) : 0;
   $('#app').innerHTML = `
     <section class="curso-hd"><div class="wrap">
       <div class="sg">${c.icone} ${c.sigla}</div><h1>${c.titulo}</h1>
@@ -408,34 +440,70 @@ function cursoAula(k, i) {
       </details>
       <div class="main">
         <div id="alerta-curso"></div>
-        ${MAT(k) ? `<div class="aviso-al"><span>${MAT(k).aprovado_na_prova ? '✓ Você foi aprovado na avaliação deste curso.' : MAT(k).prova_liberada ? '✓ Todos os módulos estudados: a avaliação final está liberada.' : `Você está matriculado: ${feitos(k).length} de ${c.modulos.length} módulos estudados. Marque cada módulo ao terminar.`}</span>${MAT(k).prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Fazer a avaliação</a>` : '<a class="btn claro" href="#/aluno">Área do aluno</a>'}</div>`
+        ${MAT(k) ? `<div class="aviso-al"><span>${MAT(k).aprovado_na_prova ? '✓ Você foi aprovado na avaliação deste curso.' : MAT(k).prova_liberada ? '✓ Todos os módulos estudados: a avaliação final está liberada.' : `${ead ? `${feitos(k).length} de ${c.modulos.length} módulos concluídos. O tempo de estudo é registrado enquanto a aula está aberta.${mt.prazo_ate ? ` Prazo para concluir: ${mt.prazo_ate.split('-').reverse().join('/')}.` : ''}` : `Você está matriculado: ${feitos(k).length} de ${c.modulos.length} módulos estudados. Marque cada módulo ao terminar.`}`}</span>${MAT(k).prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Fazer a avaliação</a>` : '<a class="btn claro" href="#/aluno">Área do aluno</a>'}</div>`
           : TOKEN ? '' : `<div class="aviso-al"><span>Aluno matriculado? Entre na área do aluno para registrar seu progresso e fazer a avaliação final.</span><a class="btn claro" href="#/aluno">Área do aluno</a></div>`}
         ${i === 1 ? `<div class="vig">${vig}</div>${c.aviso2027 ? `<div class="aviso" style="margin-bottom:18px"><b>${k.startsWith('nr10') ? 'O que muda em 2027:' : 'Atenção:'}</b> ${c.aviso2027}</div>` : ''}` : ''}
         <article class="painel">
           <div class="mod-n">Módulo ${i} de ${c.modulos.length}</div>
           <h2>${m.t}</h2>
+          ${ead && !feito && !mt.aprovado_na_prova ? `<div class="tempo" id="tempo-box">${tempoTxt(tMod)}</div>` : ''}
           ${m.r.map(p => p.startsWith('<ol') || p.startsWith('<ul') ? p : `<p>${p}</p>`).join('')}
           <div class="pontos"><h4>Pontos-chave</h4><ul>${m.k.map(x => `<li>${x}</li>`).join('')}</ul></div>
           ${m.v.length ? `<div class="videos"><h4>Vídeos</h4><div class="vgrid">${m.v.map(videoCard).join('')}</div></div>` : ''}
           <div class="nav-mod">
             ${i > 1 ? `<a class="btn sec2" href="#/${k}/${i - 1}">← Anterior</a>` : '<span></span>'}
-            <button class="btn ${feito ? 'feito' : ''}" id="marcar">${feito ? '✓ Estudado' : 'Marcar como estudado'}</button>
+            <button class="btn ${feito ? 'feito' : ''}" id="marcar" ${ead && !feito && falta > 0 ? 'disabled' : ''}>${feito ? (ead ? '✓ Concluído' : '✓ Estudado') : ead ? 'Concluir módulo' : 'Marcar como estudado'}</button>
             ${i < c.modulos.length ? `<a class="btn" href="#/${k}/${i + 1}">Próximo →</a>` : MAT(k)?.prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Avaliação final →</a>` : MAT(k) ? `<a class="btn" href="#/aluno">Área do aluno</a>` : `<a class="btn" href="#/">Concluir</a>`}
           </div>
+          ${ead ? `<div class="duv"><h4 style="margin:0 0 6px">Dúvida sobre este módulo?</h4>
+            <p class="nota" style="margin:0 0 8px">Envie ao instrutor. A resposta aparece na área do aluno em até 2 dias úteis.</p>
+            <textarea id="duv-txt" maxlength="2000" placeholder="Escreva a sua dúvida"></textarea>
+            <button class="btn claro" id="duv-env" style="margin-top:8px">Enviar dúvida</button><div class="msg" id="duv-msg"></div></div>` : ''}
         </article>
       </div>
     </div>`;
+  if (ead) {
+    $('#duv-env').onclick = async () => { const t = $('#duv-txt').value.trim(); if (!t) return;
+      try { await api('/api/aluno/duvida', { curso: k, modulo: i, pergunta: t }); $('#duv-txt').value = ''; mostrar('#duv-msg', 'Dúvida enviada ao instrutor.', 'ok'); }
+      catch (er) { mostrar('#duv-msg', esc(er.message)); } };
+    if (!feito && !mt.aprovado_na_prova) iniciarPulso(k, i);
+  }
   $('#marcar').onclick = async () => {
     const mt = MAT(k);
     if (mt) {
       $('#marcar').disabled = true;
-      try { const r = await api('/api/aluno/progresso', { curso: k, modulo: i, feito: !feito }); mt.feitos = r.feitos;
+      try { const r = await api('/api/aluno/progresso', { curso: k, modulo: i, feito: mt.modalidade !== 'presencial' ? true : !feito }); mt.feitos = r.feitos;
         mt.progresso = Math.round(100 * r.feitos.length / mt.modulos_total); mt.prova_liberada = !mt.aprovado_na_prova && r.feitos.length === mt.modulos_total; }
       catch (er) { alertaCurso(er.message); }
       return cursoAula(k, i);
     }
     const f = new Set(feitos(k)); f.has(i) ? f.delete(i) : f.add(i); PROG[k] = [...f]; salvar(); cursoAula(k, i);
   };
+}
+
+/* tempo de estudo (NR-01, Anexo II): conta só com a aula aberta, a aba visível e o aluno ativo */
+let PULSO = null, ULT_ATIV = Date.now();
+['mousemove', 'keydown', 'scroll', 'touchstart', 'click'].forEach(ev => addEventListener(ev, () => { ULT_ATIV = Date.now(); }, { passive: true }));
+const ativo = () => document.visibilityState === 'visible' && (Date.now() - ULT_ATIV < 5 * 60000 || document.activeElement?.tagName === 'IFRAME');
+function tempoTxt(t) {
+  const min = t.minutos_minimos || 0, s = t.segundos || 0, p = min ? Math.min(100, Math.round(100 * s / (min * 60))) : 100;
+  return s >= min * 60 ? `✓ Tempo mínimo deste módulo cumprido (${minTxt(s)} de ${min} min). Você já pode concluir o módulo.`
+    : `Tempo de estudo neste módulo: <b>${minTxt(s)}</b> de ${min} min exigidos. O tempo conta com a aula aberta e você ativo na página.<div class="bar"><i style="width:${p}%"></i></div>`;
+}
+function pararPulso() { if (PULSO) { clearInterval(PULSO); PULSO = null; } }
+function iniciarPulso(k, i) {
+  pararPulso();
+  PULSO = setInterval(async () => {
+    if (location.hash !== `#/${k}/${i}`) return pararPulso();
+    if (!ativo()) return;
+    try {
+      const r = await api('/api/aluno/estudo', { curso: k, modulo: i, segundos: 60 });
+      const mt = MAT(k); if (mt) mt.tempo = r.tempo;
+      const t = r.tempo.modulos.find(x => x.ordem === i), box = $('#tempo-box');
+      if (box) box.innerHTML = tempoTxt(t) + (r.limite_diario_atingido ? '<div class="msg erro" style="display:block">Você atingiu o limite de estudo de hoje. Continue amanhã.</div>' : '');
+      if (t.segundos >= t.minutos_minimos * 60 && $('#marcar')) $('#marcar').disabled = false;
+    } catch (e) { alertaCurso(e.message); pararPulso(); }
+  }, 60000);
 }
 
 document.addEventListener('click', e => {
@@ -481,11 +549,18 @@ function telaAluno() {
       : c.prova_liberada ? `<span class="chip lib">Avaliação liberada</span>`
       : ult && !ult.aprovado ? `<span class="chip ref">Refazer o treinamento</span>`
       : `<span class="chip">${c.progresso ? 'Em andamento' : 'Não iniciado'}</span>`;
-    const tent = c.tentativas.length ? `<div class="tent">Avaliações: ${c.tentativas.map(t => `<span class="${t.aprovado ? 'ok' : 'no'}">${dataBr(t.realizada_em)} · ${String(t.percentual).replace('.', ',')}%</span>`).join('')}</div>` : '';
+    const tent = c.tentativas.length ? `<div class="tent">Avaliações: ${c.tentativas.map(t => `<span class="${t.aprovado ? 'ok' : 'no'}">${dataBr(t.realizada_em)} · ${String(t.percentual).replace('.', ',')}% · ${t.aprovado ? 'Satisfatório' : 'Insatisfatório'}</span>`).join('')}</div>` : '';
+    const ead = c.modalidade !== 'presencial';
+    const cargaSeg = (c.carga_ead_horas || 0) * 3600, feitoSeg = c.tempo?.total_segundos || 0;
+    const infoEad = ead ? `<div class="tempo"><b>${NOME_MOD[c.modalidade]}</b><br>
+      Tempo de estudo registrado: <b>${minTxt(feitoSeg)}</b> de ${horas(c.carga_ead_horas)} da parte a distância · hoje: ${minTxt(c.tempo?.hoje_segundos)} (máximo ${horas(c.max_horas_dia || 8)} por dia${c.dedicacao_diaria_min ? `, recomendado pelo menos ${c.dedicacao_diaria_min} min` : ''})
+      ${c.prazo_ate ? `<br>Prazo para concluir: <b>${c.prazo_ate.split('-').reverse().join('/')}</b>${c.prazo_vencido ? ' – prazo encerrado, fale com o instrutor' : ''}` : ''}
+      ${c.pratica ? `<br>Prática presencial (${horas(c.carga_pratica_horas)}): ${c.pratica.resultado ? `${c.pratica.resultado === 'satisfatorio' ? 'Satisfatório' : 'Insatisfatório'} em ${esc(c.pratica.em.split('-').reverse().join('/'))}, ${esc(c.pratica.local)}` : 'a agendar com o instrutor após a parte a distância'}` : ''}
+      <div class="bar"><i style="width:${cargaSeg ? Math.min(100, Math.round(100 * feitoSeg / cargaSeg)) : 0}%"></i></div></div>` : '';
     return `<div class="mc" style="--c:${c.cor}">
       <div class="mc-h"><span class="ic">${c.icone}</span><div><b>${esc(c.sigla)} – ${esc(c.titulo)}</b><small>Turma ${esc(c.turma)} · ${esc(c.periodo)}</small></div>${chip}</div>
       <div class="bar"><i style="width:${c.progresso}%"></i></div>
-      <small style="color:var(--cinza)">${c.feitos.length} de ${c.modulos_total} módulos estudados (${c.progresso}%)</small>
+      <small style="color:var(--cinza)">${c.feitos.length} de ${c.modulos_total} módulos ${ead ? 'concluídos' : 'estudados'} (${c.progresso}%)</small>${infoEad}
       ${ult && !ult.aprovado && !c.prova_liberada ? `<div class="aviso" style="margin-top:12px">Na última avaliação você fez ${String(ult.percentual).replace('.', ',')}%. O mínimo é ${P.minimo_pct}%: estude os módulos novamente para liberar uma nova avaliação.</div>` : ''}
       <div class="acoes">
         ${c.aprovado_na_prova ? `<a class="btn claro" href="#/${c.codigo}/1">Rever conteúdo</a>` : `<a class="btn ${c.prova_liberada ? 'claro' : ''}" href="#/${c.codigo}/${prox}">${c.progresso ? 'Continuar estudando' : ult && !ult.aprovado ? 'Estudar novamente' : 'Começar'}</a>`}
@@ -497,9 +572,14 @@ function telaAluno() {
   $('#app').innerHTML = `<div class="al-wrap">
     <div class="al-top"><div><h1>Olá, ${esc(P.nome.split(' ')[0])}</h1><small style="color:var(--cinza)">CPF ${esc(P.cpf)}</small></div>
       <button class="btn claro" id="sair">Sair</button></div>
-    <div class="aviso-al"><span>Estude todos os módulos e marque cada um como estudado. Com 100% do curso concluído, a avaliação final é liberada: 10 questões de múltipla escolha, nota mínima ${P.minimo_pct}%.</span></div>
+    <div class="aviso-al"><span>Nos cursos a distância, cada módulo tem um tempo mínimo de estudo, contado enquanto a aula está aberta. Ao cumprir o tempo, conclua o módulo. Com todos os módulos concluídos, a avaliação final é liberada: 10 questões de múltipla escolha, resultado satisfatório com ${P.minimo_pct}% ou mais.</span></div>
     ${cards || '<div class="painel">Nenhuma matrícula encontrada. Fale com o instrutor.</div>'}
+    <section class="sec"><h2>Minhas dúvidas</h2><div id="minhas-duv">Carregando…</div>
+      <p class="nota">Envie dúvidas pelo campo no fim de cada módulo. Também pode falar com o instrutor pelo <a href="${linkZap('Olá! Tenho uma dúvida sobre o meu treinamento na CONSEG.')}" target="_blank" rel="noopener">WhatsApp ${CONTATO.fone}</a>.</p></section>
   </div>`;
+  api('/api/aluno/duvidas').then(d => { const el = $('#minhas-duv'); if (!el) return;
+    el.innerHTML = d.length ? d.map(x => `<div class="duv-item"><small style="color:var(--cinza)">${esc(x.curso.toUpperCase())}${x.modulo ? ' · módulo ' + x.modulo : ''} · ${dataBr(x.criada_em)}</small><div>${esc(x.pergunta)}</div>
+      ${x.resposta ? `<div class="r"><b>Resposta do instrutor (${dataBr(x.respondida_em)}):</b> ${esc(x.resposta)}</div>` : '<div class="r" style="background:var(--fundo)">Aguardando resposta.</div>'}</div>`).join('') : 'Nenhuma dúvida enviada.'; }).catch(() => {});
   $('#sair').onclick = async () => { try { await api('/api/aluno/sair', {}); } catch (e) {} guardarToken(''); PAINEL = null; location.hash = '#/aluno'; location.reload(); };
 }
 
@@ -556,7 +636,7 @@ function telaProva(k) {
       <div class="mod-n">${esc(c.sigla)} · Avaliação final</div><h2>${esc(c.titulo)}</h2>
       <ul><li>10 questões de múltipla escolha, sorteadas do banco de questões do curso.</li>
       <li>Resultado imediato, em porcentagem.</li>
-      <li>Nota mínima: <b>${PAINEL.minimo_pct}%</b> (7 acertos).</li>
+      <li>Resultado satisfatório com <b>${PAINEL.minimo_pct}%</b> ou mais (7 acertos).</li>
       <li>Abaixo de ${PAINEL.minimo_pct}%, o seu progresso no curso é zerado: estude os módulos novamente e faça uma nova avaliação.</li>
       <li>Depois de começar, você tem 3 horas para enviar.</li></ul>
       <button class="btn" id="comecar">Começar a avaliação</button> <a class="btn claro" href="#/aluno">Voltar</a>
@@ -601,9 +681,9 @@ function resultadoProva() {
     <div class="painel res ${R.aprovado ? 'ok' : 'no'}">
       <div class="mod-n">${esc(c.sigla)} · Resultado da avaliação</div>
       <div class="pct">${pctTxt}%</div>
-      <h2>${R.aprovado ? 'Aprovado!' : 'Não atingiu o mínimo'}</h2>
+      <h2>${R.aprovado ? 'Resultado satisfatório' : 'Resultado insatisfatório'}</h2>
       <p>Você acertou ${R.acertos} de ${R.total} questões. Mínimo para aprovação: ${R.minimo_pct}%.</p>
-      ${R.aprovado ? '<p>Parabéns! Seu resultado foi registrado. Abaixo está o gabarito comentado.</p>'
+      ${R.aprovado ? `<p>Parabéns! Seu resultado foi registrado. ${c.modalidade === 'semipresencial' ? 'Agora falta a parte prática presencial: o instrutor vai agendar a data com a sua empresa. ' : ''}Abaixo está o gabarito comentado.</p>`
         : `<p>Seu progresso neste curso foi zerado. Estude todos os módulos novamente; ao concluir, uma nova avaliação será liberada, com as questões sorteadas e embaralhadas novamente.</p>
            ${R.revisar.length ? `<p><b>Revise com atenção:</b> ${R.revisar.map(m => `<a href="#/${P.curso}/${m.ordem}">Módulo ${m.ordem} – ${esc(m.titulo)}</a>`).join(' · ')}</p>` : ''}`}
       <div class="acoes" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
@@ -612,6 +692,42 @@ function resultadoProva() {
     </div>
     <h3 style="color:var(--esc);margin:26px 0 10px">${R.aprovado ? 'Gabarito comentado' : 'Suas respostas'}</h3>${lista}</div>`;
   ['#recomecar', '#voltar'].forEach(s => { const a = $(s); if (a) a.addEventListener('click', () => { PROVA = null; }); });
+}
+
+/* ===================== projeto pedagógico (NR-01, Anexo II, item 3) ===================== */
+async function telaProjeto(k) {
+  $('#app').innerHTML = '<div class="al-wrap"><p>Carregando o projeto pedagógico…</p></div>';
+  let p; try { p = await api('/api/projeto/' + encodeURIComponent(k), undefined, ''); } catch (e) { $('#app').innerHTML = `<div class="al-wrap"><div class="msg erro" style="display:block">${esc(e.message)}</div></div>`; return; }
+  const lista = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
+  $('#app').innerHTML = `<div class="al-wrap proj" style="max-width:900px">
+    <div class="mod-n">Projeto pedagógico · versão ${esc(p.versao || '1')}</div>
+    <h1 style="color:var(--esc);margin:4px 0">${esc(p.sigla)} – ${esc(p.titulo)}</h1>
+    <span class="mod-tag ${p.modalidade}">${NOME_MOD[p.modalidade]}</span>
+    <p class="nota">${p.validado_em ? `Validado em ${esc(p.validado_em.split('-').reverse().join('/'))} por ${esc(p.validado_por)}. Revalidação a cada 2 anos ou quando a norma mudar (NR-01, Anexo II, item 3.3).` : 'Versão em validação pelo responsável técnico.'} Este projeto fica à disposição da Inspeção do Trabalho, do sindicato e da CIPA (item 4.1).</p>
+    <h2>a) Objetivo geral</h2><p>${esc(p.objetivo_geral)}</p>
+    <h2>b) Princípios de segurança e saúde abordados</h2><ul>${lista(p.principios)}</ul>
+    <h2>c) Estratégia pedagógica</h2><p>${esc(p.estrategia)}</p>
+    ${p.atividades_praticas?.length ? `<h3>Atividades práticas presenciais (${horas(p.carga_pratica_horas)})</h3><ul>${lista(p.atividades_praticas)}</ul>` : ''}
+    <h2>d) e e) Responsáveis e instrutores</h2>
+    <p><b>Responsável técnico pela capacitação:</b> ${esc(p.responsavel_tecnico)}</p>
+    <ul>${p.instrutores.map(i => `<li>${esc(i.nome)} – ${esc(i.formacao)} (${esc(i.registros.join(' · '))}), ${esc(i.funcao)}</li>`).join('')}</ul>
+    <h2>f) Infraestrutura operacional de apoio</h2><p>${esc(p.infraestrutura)}</p>
+    <h2>g) h) i) Carga horária, prazo e dedicação</h2>
+    <table class="tab"><tr><th>Carga total</th><td>${horas(p.carga_horas)}</td></tr>
+      <tr><th>A distância (EAD)</th><td>${horas(p.carga_ead_horas)}</td></tr>
+      ${p.carga_pratica_horas ? `<tr><th>Prática presencial</th><td>${horas(p.carga_pratica_horas)}</td></tr>` : ''}
+      <tr><th>Tempo mínimo diário de dedicação</th><td>${p.dedicacao_diaria_min} minutos (máximo ${horas(p.max_horas_dia || 8)} por dia)</td></tr>
+      <tr><th>Prazo máximo para conclusão</th><td>${p.prazo_dias} dias a partir da matrícula</td></tr>
+      ${p.validade_meses ? `<tr><th>Validade do certificado</th><td>${p.validade_meses} meses</td></tr>` : ''}</table>
+    <h2>Conteúdo programático e objetivos dos módulos</h2>
+    <table class="tab"><tr><th>Módulo</th><th>Conteúdo</th><th>Tempo mínimo</th></tr>${p.modulos.map(m => `<tr><td>${m.ordem}</td><td>${esc(m.titulo)}</td><td>${m.minutos_minimos || 0} min</td></tr>`).join('')}</table>
+    <h2>j) Público-alvo</h2><p>${esc(p.publico_alvo)}</p>${p.pre_requisitos ? `<p><b>Pré-requisitos:</b> ${esc(p.pre_requisitos)}</p>` : ''}
+    <h2>k) Material didático</h2><ul>${lista(p.material_didatico)}</ul>
+    <h2>l) Instrumentos de aprendizagem e interação</h2><ul>${lista(p.instrumentos)}</ul>
+    <h2>m) Avaliação de aprendizagem</h2><p>${esc(p.avaliacao)}</p>
+    <h2>Registros</h2><p>${esc(p.registros)}</p>
+    <h2>Base legal</h2><ul>${(p.legislacao || []).map(l => `<li>${esc(l.identificacao)} – ${esc(l.descricao)}</li>`).join('')}<li>NR-01, item 1.7 e Anexo II – capacitação a distância e semipresencial</li></ul>
+    <p style="margin-top:20px"><a class="btn claro" href="#/${k}">Voltar ao curso</a></p></div>`;
 }
 
 /* ===================== painel do instrutor (#/instrutor) ===================== */
@@ -642,6 +758,7 @@ function telaInstrutor() {
       <form class="painel form" id="f-turma">
         <h2 style="margin-top:0">Nova turma</h2>
         <label for="t-curso">Curso</label><select id="t-curso">${opcoesCurso}</select>
+        <label for="t-mod">Modalidade da turma</label><select id="t-mod"></select>
         <div class="al-grid" style="gap:10px"><div><label for="t-ini">Início</label><input id="t-ini" type="date" required></div><div><label for="t-fim">Fim</label><input id="t-fim" type="date" required></div></div>
         <label for="t-local">Local</label><input id="t-local" placeholder="Ex.: Sede da empresa cliente" required>
         <label for="t-cid">Cidade/UF</label><input id="t-cid" value="São Mateus/ES" required>
@@ -654,17 +771,73 @@ function telaInstrutor() {
       <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:220px"><label for="c-cpf">CPF do aluno</label><input id="c-cpf" inputmode="numeric" required></div>
       <button class="btn" type="submit" style="width:auto">Gerar código</button></div><div class="msg" id="c-msg"></div>
     </form>
+    <div class="al-grid" style="margin-top:22px">
+      <form class="painel form" id="f-prat">
+        <h2 style="margin-top:0">Registrar prática presencial</h2>
+        <p class="nota" style="margin-top:0">Turmas semipresenciais: o certificado só é emitido depois da prática com resultado satisfatório.</p>
+        <label for="pr-cpf">CPF do aluno</label><input id="pr-cpf" inputmode="numeric" required>
+        <label for="pr-turma">Turma</label><select id="pr-turma" required></select>
+        <div class="al-grid" style="gap:10px"><div><label for="pr-data">Data</label><input id="pr-data" type="date" required></div><div><label for="pr-res">Resultado</label><select id="pr-res"><option value="satisfatorio">Satisfatório</option><option value="insatisfatorio">Insatisfatório</option></select></div></div>
+        <label for="pr-local">Local</label><input id="pr-local" required>
+        <label for="pr-inst">Instrutor</label><input id="pr-inst" value="${esc(AUTOR.nome)}">
+        <button class="btn" type="submit">Registrar prática</button><div class="msg" id="pr-msg"></div>
+      </form>
+      <form class="painel form" id="f-reg">
+        <h2 style="margin-top:0">Registros do aluno (fiscalização)</h2>
+        <p class="nota" style="margin-top:0">Acessos, tempo de estudo por dia, avaliações e prática. Guarde por no mínimo 2 anos após o vencimento do certificado (NR-01, Anexo II, item 4.7.1).</p>
+        <label for="rg-cpf">CPF do aluno</label><input id="rg-cpf" inputmode="numeric" required>
+        <button class="btn" type="submit">Baixar relatório (CSV)</button><div class="msg" id="rg-msg"></div>
+      </form>
+    </div>
+    <form class="painel form" id="f-proj" style="margin-top:22px">
+      <h2 style="margin-top:0">Validar projeto pedagógico</h2>
+      <p class="nota" style="margin-top:0">Registre a validação depois de revisar o projeto do curso. Revalide a cada 2 anos ou quando a norma mudar (NR-01, Anexo II, item 3.3).</p>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:220px"><label for="pj-curso">Curso</label><select id="pj-curso">${Object.entries(CURSOS).filter(([, c]) => c.projeto).map(([k, c]) => `<option value="${k}">${esc(c.sigla)} – ${esc(c.titulo)}</option>`).join('')}</select></div>
+      <a class="btn claro" id="pj-ver" target="_blank" style="width:auto">Revisar</a><button class="btn" type="submit" style="width:auto">Registrar validação</button></div><div class="msg" id="pj-msg"></div>
+    </form>
+    <section class="sec"><h2>Dúvidas dos alunos</h2><div id="duv-adm">Carregando…</div></section>
     <section class="sec"><h2>Desempenho dos alunos</h2><div id="desemp">Carregando…</div></section>
   </div>`;
+  const modOpts = () => { const c = CURSOS[$('#t-curso').value] || {}, m = c.modalidade || 'presencial';
+    const ops = m === 'ead' ? ['ead', 'presencial'] : m === 'semipresencial' ? ['semipresencial', 'presencial'] : ['presencial'];
+    $('#t-mod').innerHTML = ops.map(o => `<option value="${o}">${NOME_MOD[o]}</option>`).join(''); };
+  $('#t-curso').onchange = modOpts; modOpts();
+  const pjLink = () => { $('#pj-ver').href = '#/projeto/' + $('#pj-curso').value; }; $('#pj-curso').onchange = pjLink; pjLink();
+  $('#f-proj').onsubmit = async e => { e.preventDefault(); const k = $('#pj-curso').value;
+    try { await api('/api/admin/cursos/' + k, { projeto_validado_em: new Date().toISOString().slice(0, 10), projeto_validado_por: `${AUTOR.nome} – responsável técnico (${AUTOR.registros.join(' · ')})` }, ADM);
+      mostrar('#pj-msg', `Validação do projeto de ${esc(CURSOS[k].sigla)} registrada.`, 'ok'); } catch (er) { mostrar('#pj-msg', esc(er.message)); } };
+  ['#pr-cpf', '#rg-cpf'].forEach(x => mascaraCpf($(x)));
+  const duvAdm = async () => { const d = await api('/api/admin/duvidas', undefined, ADM);
+    $('#duv-adm').innerHTML = d.length ? d.map(x => `<div class="duv-item"><small style="color:var(--cinza)">${esc(x.aluno)} (${esc(x.cpf_masc)}) · ${esc(x.curso.toUpperCase())}${x.modulo ? ' · módulo ' + x.modulo : ''} · ${dataBr(x.criada_em)}</small><div>${esc(x.pergunta)}</div>
+      ${x.resposta ? `<div class="r"><b>Respondida em ${dataBr(x.respondida_em)}:</b> ${esc(x.resposta)}</div>` : `<textarea data-uid="${esc(x.uid)}" placeholder="Resposta ao aluno"></textarea><button class="btn claro" data-resp="${esc(x.uid)}" style="margin-top:6px">Responder</button>`}</div>`).join('') : 'Nenhuma dúvida.';
+    document.querySelectorAll('[data-resp]').forEach(b => b.onclick = async () => { const t = document.querySelector(`textarea[data-uid="${b.dataset.resp}"]`).value.trim(); if (!t) return;
+      try { await api('/api/admin/duvidas/responder', { uid: b.dataset.resp, resposta: t, por: AUTOR.nome }, ADM); duvAdm(); } catch (e) { alert(e.message); } }); };
+  duvAdm().catch(e => { $('#duv-adm').textContent = e.message; });
+  $('#f-prat').onsubmit = async e => { e.preventDefault();
+    try { await api('/api/admin/pratica', { cpf: $('#pr-cpf').value, turma: $('#pr-turma').value, data: $('#pr-data').value, local: $('#pr-local').value, instrutor: $('#pr-inst').value, resultado: $('#pr-res').value }, ADM);
+      mostrar('#pr-msg', 'Prática registrada.', 'ok'); desempenho(); } catch (er) { mostrar('#pr-msg', esc(er.message)); } };
+  $('#f-reg').onsubmit = async e => { e.preventDefault();
+    try { const r = await api('/api/admin/registros?cpf=' + encodeURIComponent($('#rg-cpf').value.replace(/\D/g, '')), undefined, ADM);
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const linhas = [['Aluno', r.aluno], ['CPF', r.cpf], [],
+        ['MATRÍCULAS'], ['Turma', 'Modalidade', 'Situação', 'Matrícula', 'Prazo', 'Conclusão', 'Prática em', 'Local da prática', 'Instrutor da prática', 'Resultado da prática'],
+        ...r.matriculas.map(m => [m.turma, m.modalidade, m.status, m.criado_em, m.prazo_ate, m.concluida_em, m.pratica_em, m.pratica_local, m.pratica_instrutor, m.pratica_resultado]), [],
+        ['AVALIAÇÕES'], ['Turma', 'Data e hora (UTC)', 'Acertos', 'Total', '%', 'Resultado'], ...r.avaliacoes.map(a => [a.turma, a.realizada_em, a.acertos, a.total, a.percentual, a.resultado]), [],
+        ['TEMPO DE ESTUDO POR DIA'], ['Data', 'Curso', 'Módulo', 'Minutos', 'Primeiro registro (UTC)', 'Último registro (UTC)'], ...r.estudo_por_dia.map(x => [x.data, x.curso, x.modulo, Math.round(x.segundos / 6) / 10, x.primeiro_em, x.ultimo_em]), [],
+        ['REGISTROS DE ACESSO'], ['Data e hora (UTC)', 'Evento', 'Curso', 'Módulo', 'Detalhe', 'IP (código)', 'Navegador'], ...r.acessos.map(x => [x.quando, x.evento, x.curso, x.modulo, x.detalhe, x.ip_hash, x.agente])];
+      const blob = new Blob(['\ufeff' + linhas.map(l => l.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `registros_${r.cpf.replace(/\D/g, '')}.csv`; a.click();
+      mostrar('#rg-msg', `Relatório de ${esc(r.aluno)} baixado.`, 'ok'); } catch (er) { mostrar('#rg-msg', esc(er.message)); } };
   ['#m-cpf', '#c-cpf'].forEach(s => mascaraCpf($(s)));
   $('#adm-sair').onclick = () => { ADM = ''; try { sessionStorage.removeItem('conseg-adm'); } catch (e) {} location.reload(); };
   const cartaoCodigo = (r, nome) => `Código de acesso de <b>${esc(nome || r.cpf)}</b>:<div class="codigo">${esc(r.codigo_acesso)}</div>
     Mensagem para enviar ao aluno:<br><i>"Seu acesso à área do aluno da CONSEG Treinar: entre em https://treinamentos.consegtreinar.com/#/aluno, clique em Primeiro acesso e use seu CPF e o código ${esc(r.codigo_acesso)} (válido por 30 dias)."</i>`;
   const turmas = async () => { const t = await api('/api/admin/turmas', undefined, ADM);
-    $('#m-turma').innerHTML = '<option value="">Escolha a turma</option>' + t.filter(x => x.status !== 'cancelada').map(x => `<option value="${esc(x.codigo)}">${esc(x.codigo)} · ${esc(x.sigla)} · ${esc(x.periodo_texto)} (${x.alunos} alunos)</option>`).join(''); };
+    const op = '<option value="">Escolha a turma</option>' + t.filter(x => x.status !== 'cancelada').map(x => `<option value="${esc(x.codigo)}">${esc(x.codigo)} · ${esc(x.sigla)} · ${esc(x.periodo_texto)} (${x.alunos} alunos)</option>`).join('');
+    $('#m-turma').innerHTML = op; $('#pr-turma').innerHTML = op; };
   const desempenho = async () => { const d = await api('/api/admin/desempenho', undefined, ADM);
-    $('#desemp').innerHTML = d.length ? `<table class="tab"><tr><th>Aluno</th><th>CPF</th><th>Curso</th><th>Turma</th><th>Acesso</th><th>Progresso</th><th>Avaliações</th><th>Última</th><th>Situação</th><th>Certificado</th></tr>
-      ${d.map(x => `<tr><td>${esc(x.aluno)}</td><td>${esc(x.cpf)}</td><td>${esc(x.curso)}</td><td>${esc(x.turma)}</td><td>${x.ativou ? 'ativo' : 'aguardando'}</td><td>${x.progresso}%</td><td>${x.tentativas}</td><td>${x.ultima == null ? '–' : String(x.ultima).replace('.', ',') + '%'}</td><td>${esc(x.status)}</td><td>${esc(x.certificado || '–')}</td></tr>`).join('')}</table>` : 'Nenhuma matrícula ainda.'; };
+    $('#desemp').innerHTML = d.length ? `<table class="tab"><tr><th>Aluno</th><th>CPF</th><th>Curso</th><th>Turma</th><th>Modalidade</th><th>Acesso</th><th>Progresso</th><th>Horas de estudo</th><th>Prazo</th><th>Avaliações</th><th>Última</th><th>Prática</th><th>Situação</th><th>Certificado</th></tr>
+      ${d.map(x => `<tr><td>${esc(x.aluno)}</td><td>${esc(x.cpf)}</td><td>${esc(x.curso)}</td><td>${esc(x.turma)}</td><td>${esc(x.modalidade)}</td><td>${x.ativou ? 'ativo' : 'aguardando'}</td><td>${x.progresso}%</td><td>${x.modalidade === 'presencial' ? '–' : String(x.horas_estudo).replace('.', ',') + ' h'}</td><td>${x.prazo_ate ? x.prazo_ate.split('-').reverse().join('/') : '–'}</td><td>${x.tentativas}</td><td>${x.ultima == null ? '–' : String(x.ultima).replace('.', ',') + '%'}</td><td>${x.pratica ? (x.pratica === 'satisfatorio' ? 'Satisfatório' : 'Insatisfatório') : '–'}</td><td>${esc(x.status)}</td><td>${esc(x.certificado || '–')}</td></tr>`).join('')}</table>` : 'Nenhuma matrícula ainda.'; };
   turmas().catch(e => mostrar('#m-msg', esc(e.message))); desempenho().catch(e => { $('#desemp').textContent = e.message; });
   $('#f-mat').onsubmit = async e => { e.preventDefault(); const nome = $('#m-nome').value.trim();
     try { const r = await api('/api/admin/matriculas', { nome, cpf: $('#m-cpf').value, turma: $('#m-turma').value }, ADM);
@@ -674,7 +847,7 @@ function telaInstrutor() {
     const k = $('#t-curso').value, ini = $('#t-ini').value, fim = $('#t-fim').value, br = d => d.split('-').reverse().join('/');
     const codigo = `${CURSOS[k].sigla.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12)}-${ini.slice(0, 7)}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
     try { const r = await api('/api/admin/turmas', { codigo, curso: k, data_inicio: ini, data_fim: fim, periodo_texto: ini === fim ? br(ini) : `${br(ini)} a ${br(fim)}`,
-        local: $('#t-local').value, cidade_uf: $('#t-cid').value, status: 'em andamento' }, ADM);
+        local: $('#t-local').value, cidade_uf: $('#t-cid').value, status: 'em andamento', modalidade: $('#t-mod').value }, ADM);
       mostrar('#t-msg', `Turma <b>${esc(r.codigo)}</b> criada. Já aparece na lista de matrícula.`, 'ok'); await turmas(); $('#m-turma').value = r.codigo; }
     catch (er) { mostrar('#t-msg', esc(er.message)); } };
   $('#f-cod').onsubmit = async e => { e.preventDefault();
@@ -687,10 +860,12 @@ function alertaCurso(t) { const a = $('#alerta-curso'); if (a) a.innerHTML = `<d
 function rota(topo = true) {
   const [, k, i] = location.hash.replace(/^#/, '').split('/');
   menu();
-  document.querySelector('.drop').classList.toggle('on', !!k && !['aluno', 'instrutor'].includes(k));
+  document.querySelector('.drop').classList.toggle('on', !!k && !['aluno', 'instrutor', 'projeto'].includes(k));
   document.querySelectorAll('#nav a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === (k || '')));
   $('#nav').classList.remove('aberto');
   if (k !== 'aluno' || i !== 'prova') PROVA = PROVA?.resultado ? null : PROVA;
+  pararPulso();
+  if (k === 'projeto') { telaProjeto(i); if (topo) window.scrollTo(0, 0); return; }
   k === 'aluno' ? (i === 'prova' ? telaProva(location.hash.split('/')[3]) : telaAluno()) : k === 'instrutor' ? telaInstrutor() : k ? curso(k, i) : home();
   if (topo) window.scrollTo(0, 0);
 }

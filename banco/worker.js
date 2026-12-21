@@ -35,12 +35,27 @@
 //   POST  /api/aluno/progresso            {curso,modulo,feito}
 //   POST  /api/aluno/prova/iniciar        {curso} 10 questões sorteadas (exige 100% dos módulos)
 //   POST  /api/aluno/prova/enviar         {prova,respostas[]} correção imediata; abaixo de 70% zera o progresso
+//   POST  /api/aluno/estudo               {curso,modulo,segundos} pulso de estudo (a cada ~60 s com a aula aberta)
+//   GET   /api/aluno/duvidas              dúvidas enviadas e respostas do instrutor
+//   POST  /api/aluno/duvida               {curso,modulo?,pergunta}
+//
+// Ensino a distância (NR-01, item 1.7.9 e Anexo II) – versão 2 do esquema:
+//   GET   /api/projeto/:codigo            projeto pedagógico do curso (público: Anexo II, item 4.1)
+//   POST  /api/admin/migrar               cria as tabelas e colunas da versão 2 (pode rodar mais de uma vez)
+//   POST  /api/admin/cursos/:codigo       altera modalidade, cargas, prazo, aviso e projeto pedagógico
+//   POST  /api/admin/pratica              {cpf,turma,data,local,instrutor,resultado} registra a parte prática presencial
+//   GET   /api/admin/registros?cpf=       registros de acesso, tempo de estudo e avaliações do aluno (fiscalização)
+//   GET   /api/admin/duvidas              dúvidas dos alunos
+//   POST  /api/admin/duvidas/responder    {uid,resposta}
 // =====================================================================
 
 const ORIGENS = ['https://treinamentos.consegtreinar.com', 'https://validar.consegtreinar.com'];
 const TABELAS = ['organizacao', 'instrutores', 'empresas_clientes', 'cursos', 'curso_vigencias', 'modulos', 'videos',
   'modulo_videos', 'legislacao', 'curso_legislacao', 'alunos', 'usuarios', 'turmas', 'turma_instrutores', 'matriculas',
-  'presencas', 'avaliacoes', 'questoes', 'tentativas', 'progresso_modulos', 'certificados', 'auditoria', 'config'];
+  'presencas', 'avaliacoes', 'questoes', 'tentativas', 'progresso_modulos', 'certificados', 'auditoria', 'config',
+  'acessos', 'estudo_tempo', 'duvidas'];
+const MODALIDADES = ['ead', 'semipresencial', 'presencial'];
+const FUSO_MIN = -180; // America/Sao_Paulo (UTC-3) para o limite diário de estudo
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 // ------------------------------------------------------------------ utilidades
@@ -117,7 +132,7 @@ const auditar = (env, ator, acao, tabela, id, det) =>
 // ------------------------------------------------------------------ rotas públicas
 async function listaCursos(env) {
   return todos(env, `SELECT c.codigo, c.sigla, c.titulo, c.carga_texto, c.carga_horas, c.validade_meses, c.segmento, c.categoria,
-      c.cor, c.icone, c.ordem, e.modulos, e.videos, e.turmas, e.alunos, e.certificados_validos
+      c.modalidade, c.carga_ead_horas, c.carga_pratica_horas, c.cor, c.icone, c.ordem, e.modulos, e.videos, e.turmas, e.alunos, e.certificados_validos
     FROM cursos c JOIN v_estatisticas_cursos e ON e.curso_id = c.id WHERE c.publicado = 1 ORDER BY c.ordem`);
 }
 
@@ -130,19 +145,20 @@ async function autor(env) {
 
 async function curso(env, codigo) {
   const c = await um(env, `SELECT id, codigo, sigla, titulo, titulo_certificado, norma, segmento, categoria, carga_horas, carga_texto,
-    validade_meses, modalidade, cor, icone, aviso, atualizado_em FROM cursos WHERE codigo = ? AND publicado = 1`, codigo);
+    validade_meses, modalidade, carga_ead_horas, carga_pratica_horas, prazo_dias, dedicacao_diaria_min, max_horas_dia,
+    projeto, projeto_versao, projeto_validado_em, projeto_validado_por, cor, icone, aviso, atualizado_em FROM cursos WHERE codigo = ? AND publicado = 1`, codigo);
   if (!c) return null;
   const [vig, mods, vids, leg] = await Promise.all([
     todos(env, 'SELECT rotulo, texto FROM curso_vigencias WHERE curso_id = ? ORDER BY ordem', c.id),
-    todos(env, 'SELECT id, ordem, titulo, conteudo, pontos_chave FROM modulos WHERE curso_id = ? ORDER BY ordem', c.id),
+    todos(env, 'SELECT id, ordem, titulo, conteudo, pontos_chave, minutos_minimos FROM modulos WHERE curso_id = ? ORDER BY ordem', c.id),
     todos(env, `SELECT mv.modulo_id, v.youtube_id, v.titulo, v.canal, v.tipo FROM modulo_videos mv
       JOIN videos v ON v.id = mv.video_id JOIN modulos m ON m.id = mv.modulo_id WHERE m.curso_id = ? ORDER BY mv.modulo_id, mv.ordem`, c.id),
     todos(env, `SELECT l.tipo, l.identificacao, l.descricao, l.publicacao, l.vigencia, l.situacao, l.conferido_em
       FROM curso_legislacao cl JOIN legislacao l ON l.id = cl.legislacao_id WHERE cl.curso_id = ? ORDER BY l.publicacao`, c.id),
   ]);
-  delete c.id;
+  delete c.id; c.projeto = c.projeto ? JSON.parse(c.projeto) : null;
   return { ...c, vigencia: vig, legislacao: leg,
-    modulos: mods.map((m) => ({ ordem: m.ordem, titulo: m.titulo, conteudo: JSON.parse(m.conteudo), pontos_chave: JSON.parse(m.pontos_chave),
+    modulos: mods.map((m) => ({ ordem: m.ordem, titulo: m.titulo, minutos_minimos: m.minutos_minimos, conteudo: JSON.parse(m.conteudo), pontos_chave: JSON.parse(m.pontos_chave),
       videos: vids.filter((v) => v.modulo_id === m.id).map(({ modulo_id, ...v }) => v) })) };
 }
 
@@ -150,7 +166,8 @@ async function curso(env, codigo) {
 async function cursoPublico(env, codigo) {
   const c = await curso(env, codigo);
   if (!c) return null;
-  return { ...c, modulos: c.modulos.map((m) => ({ ordem: m.ordem, titulo: m.titulo })), restrito: true };
+  const { projeto, ...resto } = c;
+  return { ...resto, projeto_publicado: !!projeto, modulos: c.modulos.map((m) => ({ ordem: m.ordem, titulo: m.titulo, minutos_minimos: m.minutos_minimos })), restrito: true };
 }
 
 async function estatisticas(env) {
@@ -195,14 +212,18 @@ async function salvarAluno(env, b) {
 }
 
 async function criarTurma(env, b) {
-  const c = await um(env, 'SELECT id, carga_horas FROM cursos WHERE codigo = ?', b.curso);
+  const c = await um(env, 'SELECT id, carga_horas, modalidade FROM cursos WHERE codigo = ?', b.curso);
   if (!c) throw new Error('Curso inexistente: ' + b.curso);
+  const modalidade = b.modalidade || c.modalidade || 'presencial';
+  if (!MODALIDADES.includes(modalidade)) throw new Error('Modalidade inválida');
+  if (c.modalidade === 'presencial' && modalidade !== 'presencial') throw new Error('Este curso só pode ser presencial');
+  if (c.modalidade === 'semipresencial' && modalidade === 'ead') throw new Error('Este curso exige parte prática presencial: use semipresencial');
   for (const k of ['codigo', 'data_inicio', 'data_fim', 'periodo_texto', 'local', 'cidade_uf'])
     if (!b[k]) throw new Error('Campo obrigatório: ' + k);
   const uid = uidNovo();
-  const r = await exec(env, `INSERT INTO turmas(uid, codigo, curso_id, data_inicio, data_fim, periodo_texto, local, cidade_uf, carga_horas, status)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`, uid, b.codigo, c.id, b.data_inicio, b.data_fim, b.periodo_texto, b.local, b.cidade_uf,
-    b.carga_horas ?? c.carga_horas, b.status ?? 'concluida');
+  const r = await exec(env, `INSERT INTO turmas(uid, codigo, curso_id, data_inicio, data_fim, periodo_texto, local, cidade_uf, carga_horas, status, modalidade)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`, uid, b.codigo, c.id, b.data_inicio, b.data_fim, b.periodo_texto, b.local, b.cidade_uf,
+    b.carga_horas ?? c.carga_horas, b.status ?? 'concluida', modalidade);
   const tid = r.meta.last_row_id;
   const instr = b.instrutores?.length ? b.instrutores : [{ papel: 'Responsável Técnico / Instrutor' },
     // NR 10 (e NR 10 Telecom): o engenheiro eletricista Rafael Boroto Pasitto assina junto
@@ -223,10 +244,17 @@ function somarMeses(iso, m) {
 }
 
 async function emitirCertificado(env, b) {
-  const t = await um(env, `SELECT t.id, t.data_fim, c.validade_meses FROM turmas t JOIN cursos c ON c.id = t.curso_id WHERE t.codigo = ?`, b.turma);
+  const t = await um(env, `SELECT t.id, t.data_fim, t.modalidade, c.validade_meses FROM turmas t JOIN cursos c ON c.id = t.curso_id WHERE t.codigo = ?`, b.turma);
   if (!t) throw new Error('Turma inexistente: ' + b.turma);
   const aluno = await salvarAluno(env, b);
-  let m = await um(env, 'SELECT id FROM matriculas WHERE aluno_id = ? AND turma_id = ?', aluno.id, t.id);
+  let m = await um(env, 'SELECT id, pratica_resultado FROM matriculas WHERE aluno_id = ? AND turma_id = ?', aluno.id, t.id);
+  if (t.modalidade && t.modalidade !== 'presencial') {
+    // Anexo II da NR-01: só certifica quem concluiu a carga a distância e teve avaliação satisfatória
+    if (!m || !(await um(env, 'SELECT 1 FROM tentativas WHERE matricula_id = ? AND aprovado = 1', m.id)))
+      throw new Error('Aluno sem avaliação satisfatória nesta turma a distância');
+    if (t.modalidade === 'semipresencial' && m.pratica_resultado !== 'satisfatorio')
+      throw new Error('Registre antes a parte prática presencial com resultado satisfatório');
+  }
   if (!m) {
     const r = await exec(env, `INSERT INTO matriculas(uid, aluno_id, turma_id, status, frequencia_pct, nota_final, concluida_em) VALUES(?,?,?,?,?,?,?)`,
       uidNovo(), aluno.id, t.id, 'aprovado', b.frequencia ?? 100, b.nota ?? 10, t.data_fim);
@@ -316,7 +344,10 @@ async function matricular(env, b) {
   const aluno = await salvarAluno(env, b);
   let m = await um(env, 'SELECT id FROM matriculas WHERE aluno_id = ? AND turma_id = ?', aluno.id, t.id);
   if (!m) {
-    const r = await exec(env, "INSERT INTO matriculas(uid, aluno_id, turma_id, status) VALUES(?,?,?, 'inscrito')", uidNovo(), aluno.id, t.id);
+    const pz = await um(env, 'SELECT c.prazo_dias, t.modalidade FROM turmas t JOIN cursos c ON c.id = t.curso_id WHERE t.id = ?', t.id);
+    const dias = Number(b.prazo_dias || pz?.prazo_dias || 0);
+    const prazo = pz?.modalidade !== 'presencial' && dias ? new Date(Date.now() + dias * 864e5).toISOString().slice(0, 10) : null;
+    const r = await exec(env, "INSERT INTO matriculas(uid, aluno_id, turma_id, status, prazo_ate) VALUES(?,?,?, 'inscrito', ?)", uidNovo(), aluno.id, t.id, prazo);
     m = { id: r.meta.last_row_id };
     await auditar(env, 'admin', 'criar', 'matriculas', m.id, t.codigo);
   }
@@ -340,7 +371,8 @@ async function turmasAdmin(env) {
     (SELECT COUNT(*) FROM matriculas m WHERE m.turma_id = t.id) AS alunos FROM turmas t JOIN cursos c ON c.id = t.curso_id ORDER BY t.id DESC`);
 }
 async function desempenhoAdmin(env) {
-  const rows = await todos(env, `SELECT m.id, a.nome_cif, a.cpf_masc, t.codigo AS turma, c.sigla, c.id AS curso_id, m.status,
+  const rows = await todos(env, `SELECT m.id, a.nome_cif, a.cpf_masc, t.codigo AS turma, t.modalidade, c.sigla, c.id AS curso_id, m.status, m.prazo_ate, m.pratica_resultado,
+      (SELECT COALESCE(SUM(e.segundos),0) FROM estudo_tempo e JOIN modulos x ON x.id = e.modulo_id WHERE e.aluno_id = a.id AND x.curso_id = c.id) AS segundos,
       (SELECT COUNT(*) FROM modulos x WHERE x.curso_id = c.id) AS total,
       (SELECT COUNT(*) FROM progresso_modulos p JOIN modulos x ON x.id = p.modulo_id WHERE p.aluno_id = a.id AND x.curso_id = c.id) AS feitos,
       (SELECT COUNT(*) FROM tentativas te WHERE te.matricula_id = m.id) AS tentativas,
@@ -352,17 +384,19 @@ async function desempenhoAdmin(env) {
   const out = [];
   for (const r of rows) out.push({ aluno: await decifrar(env, r.nome_cif), cpf: r.cpf_masc, turma: r.turma, curso: r.sigla, status: r.status,
     progresso: r.total ? Math.round(100 * r.feitos / r.total) : 0, tentativas: r.tentativas, melhor: r.melhor, ultima: r.ultima,
-    certificado: r.certificado, ativou: !!r.ativou });
+    certificado: r.certificado, ativou: !!r.ativou, modalidade: r.modalidade || 'presencial', prazo_ate: r.prazo_ate,
+    horas_estudo: Math.round(r.segundos / 36) / 100, pratica: r.pratica_resultado });
   await auditar(env, 'admin', 'consultar_dado_pessoal', 'matriculas', null, `${out.length} registros`);
   return out;
 }
 
 // ---- aluno: primeiro acesso, login e sessão
-async function abrirSessao(env, u) {
+async function abrirSessao(env, u, req, evento = 'entrar') {
   const token = b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   await exec(env, 'DELETE FROM sessoes WHERE usuario_id = ? AND expira_em < ?', u.id, agora());
   await exec(env, 'INSERT INTO sessoes(usuario_id, token_hash, expira_em) VALUES(?,?,?)', u.id, await sha256(token), maisMin(60 * 24 * SESSAO_DIAS));
   await exec(env, 'UPDATE usuarios SET ultimo_acesso = ?, falhas = 0, bloqueado_ate = NULL WHERE id = ?', agora(), u.id);
+  await registrar(env, req, { id: u.id, aluno_id: u.aluno_id }, evento);
   return { token, expira_em: maisMin(60 * 24 * SESSAO_DIAS) };
 }
 async function usuarioPorCpf(env, cpf) {
@@ -377,7 +411,7 @@ async function falhou(env, u) {
 const bloqueado = (u) => u?.bloqueado_ate && u.bloqueado_ate > agora();
 const ERRO_LOGIN = 'CPF, código ou senha incorretos';
 
-async function ativar(env, b) {
+async function ativar(env, b, req) {
   const u = await usuarioPorCpf(env, b.cpf);
   if (bloqueado(u)) throw new Error(`Muitas tentativas. Tente de novo em ${BLOQUEIO_MIN} minutos.`);
   const ok = u && u.codigo_hash && u.codigo_expira_em > agora() && await iguais(await hmac(env, 'acesso:' + normCodigo(b.codigo)), u.codigo_hash);
@@ -387,24 +421,26 @@ async function ativar(env, b) {
   await exec(env, 'UPDATE usuarios SET senha_hash = ?, codigo_hash = NULL, codigo_expira_em = NULL WHERE id = ?', await hashSenha(b.senha), u.id);
   await exec(env, 'UPDATE alunos SET consentimento_lgpd_em = COALESCE(consentimento_lgpd_em, ?) WHERE id = ?', agora(), u.aluno_id);
   await auditar(env, 'aluno:' + u.uid, 'ativar_conta', 'usuarios', u.id);
-  return abrirSessao(env, u);
+  return abrirSessao(env, u, req, 'ativar_conta');
 }
-async function entrar(env, b) {
+async function entrar(env, b, req) {
   const u = await usuarioPorCpf(env, b.cpf);
   if (bloqueado(u)) throw new Error(`Muitas tentativas. Tente de novo em ${BLOQUEIO_MIN} minutos.`);
-  if (!u || !(await confereSenha(String(b.senha || ''), u.senha_hash))) { await falhou(env, u); throw new Error(ERRO_LOGIN); }
-  return abrirSessao(env, u);
+  if (!u || !(await confereSenha(String(b.senha || ''), u.senha_hash))) {
+    await falhou(env, u); if (u) await registrar(env, req, { id: u.id, aluno_id: u.aluno_id }, 'senha_incorreta'); throw new Error(ERRO_LOGIN); }
+  return abrirSessao(env, u, req);
 }
 async function sessao(env, req) {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!tok) return null;
-  return um(env, `SELECT u.id, u.uid, u.aluno_id, s.id AS sessao_id FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+  return um(env, `SELECT u.id, u.uid, u.aluno_id, s.id AS sessao_id, s.ultimo_pulso FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
     WHERE s.token_hash = ? AND s.expira_em > ? AND u.ativo = 1`, await sha256(tok), agora());
 }
 
 // matrícula mais recente do aluno no curso (só cursos em que está matriculado)
 async function matriculaNoCurso(env, alunoId, curso) {
-  return um(env, `SELECT m.id, m.status, c.id AS curso_id, c.codigo, (SELECT COUNT(*) FROM certificados ce WHERE ce.matricula_id = m.id) AS tem_cert
+  return um(env, `SELECT m.id, m.status, m.prazo_ate, m.pratica_resultado, t.modalidade, c.id AS curso_id, c.codigo, c.max_horas_dia,
+      (SELECT COUNT(*) FROM certificados ce WHERE ce.matricula_id = m.id) AS tem_cert
     FROM matriculas m JOIN turmas t ON t.id = m.turma_id JOIN cursos c ON c.id = t.curso_id
     WHERE m.aluno_id = ? AND c.codigo = ? AND m.status <> 'cancelado' ORDER BY m.id DESC LIMIT 1`, alunoId, curso);
 }
@@ -415,7 +451,9 @@ async function feitosNoCurso(env, alunoId, cursoId) {
 
 async function painel(env, s) {
   const a = await um(env, 'SELECT nome_cif, cpf_masc FROM alunos WHERE id = ?', s.aluno_id);
-  const mats = await todos(env, `SELECT m.id, m.status, m.nota_final, t.codigo AS turma, t.periodo_texto, c.id AS curso_id, c.codigo, c.sigla, c.titulo, c.icone, c.cor,
+  const mats = await todos(env, `SELECT m.id, m.status, m.nota_final, m.prazo_ate, m.pratica_em, m.pratica_local, m.pratica_resultado,
+      t.codigo AS turma, t.periodo_texto, t.modalidade, c.id AS curso_id, c.codigo, c.sigla, c.titulo, c.icone, c.cor,
+      c.carga_ead_horas, c.carga_pratica_horas, c.dedicacao_diaria_min, c.max_horas_dia,
       (SELECT COUNT(*) FROM modulos x WHERE x.curso_id = c.id) AS total,
       (SELECT numero FROM certificados ce WHERE ce.matricula_id = m.id) AS certificado
     FROM matriculas m JOIN turmas t ON t.id = m.turma_id JOIN cursos c ON c.id = t.curso_id
@@ -426,9 +464,16 @@ async function painel(env, s) {
     const feitos = await feitosNoCurso(env, s.aluno_id, m.curso_id);
     const tent = await todos(env, 'SELECT percentual, aprovado, acertos, total, realizada_em FROM tentativas WHERE matricula_id = ? ORDER BY id', m.id);
     const aprovado = tent.some((x) => x.aprovado);
+    const ead = m.modalidade && m.modalidade !== 'presencial';
+    const tempo = ead ? await tempoNoCurso(env, s.aluno_id, m.curso_id) : null;
+    const vencido = ead && m.prazo_ate && m.prazo_ate < hojeLocal();
     cursos.push({ codigo: m.codigo, sigla: m.sigla, titulo: m.titulo, icone: m.icone, cor: m.cor, turma: m.turma, periodo: m.periodo_texto,
       status: m.status, modulos_total: m.total, feitos, progresso: m.total ? Math.round(100 * feitos.length / m.total) : 0,
-      tentativas: tent, aprovado_na_prova: aprovado, prova_liberada: !aprovado && feitos.length === m.total, certificado: m.certificado });
+      modalidade: m.modalidade || 'presencial', carga_ead_horas: m.carga_ead_horas, carga_pratica_horas: m.carga_pratica_horas,
+      dedicacao_diaria_min: m.dedicacao_diaria_min, max_horas_dia: m.max_horas_dia, prazo_ate: m.prazo_ate, prazo_vencido: !!vencido,
+      tempo, pratica: m.modalidade === 'semipresencial' ? { em: m.pratica_em, local: m.pratica_local, resultado: m.pratica_resultado } : null,
+      tentativas: tent.map((x) => ({ ...x, resultado: x.aprovado ? 'Satisfatório' : 'Insatisfatório' })),
+      aprovado_na_prova: aprovado, prova_liberada: !aprovado && !vencido && feitos.length === m.total, certificado: m.certificado });
   }
   return { nome: await decifrar(env, a.nome_cif), cpf: a.cpf_masc, minimo_pct: 70, cursos };
 }
@@ -436,10 +481,20 @@ async function painel(env, s) {
 async function progresso(env, s, b) {
   const m = await matriculaNoCurso(env, s.aluno_id, b.curso);
   if (!m) throw new Error('Você não está matriculado neste curso');
-  const mod = await um(env, 'SELECT id FROM modulos WHERE curso_id = ? AND ordem = ?', m.curso_id, Number(b.modulo));
+  const mod = await um(env, 'SELECT id, minutos_minimos FROM modulos WHERE curso_id = ? AND ordem = ?', m.curso_id, Number(b.modulo));
   if (!mod) throw new Error('Módulo inexistente');
+  const ead = m.modalidade && m.modalidade !== 'presencial';
   if (b.feito === false) await exec(env, 'DELETE FROM progresso_modulos WHERE aluno_id = ? AND modulo_id = ?', s.aluno_id, mod.id);
-  else await exec(env, 'INSERT OR IGNORE INTO progresso_modulos(aluno_id, modulo_id) VALUES(?, ?)', s.aluno_id, mod.id);
+  else {
+    if (ead) {
+      if (m.prazo_ate && m.prazo_ate < hojeLocal()) throw new Error('O prazo para concluir este curso terminou. Fale com o instrutor.');
+      const seg = (await um(env, 'SELECT COALESCE(SUM(segundos),0) AS s FROM estudo_tempo WHERE aluno_id = ? AND modulo_id = ?', s.aluno_id, mod.id)).s;
+      const min = (mod.minutos_minimos || 0) * 60;
+      if (seg < min) throw new Error(`Este módulo exige pelo menos ${mod.minutos_minimos} minutos de estudo. Você tem ${Math.floor(seg / 60)} min. Continue estudando com a aula aberta.`);
+    }
+    await exec(env, 'INSERT OR IGNORE INTO progresso_modulos(aluno_id, modulo_id) VALUES(?, ?)', s.aluno_id, mod.id);
+    await registrar(env, null, s, 'concluir_modulo', b.curso, Number(b.modulo));
+  }
   if (m.status === 'inscrito') await exec(env, "UPDATE matriculas SET status = 'cursando' WHERE id = ?", m.id);
   return { feitos: await feitosNoCurso(env, s.aluno_id, m.curso_id) };
 }
@@ -447,6 +502,7 @@ async function progresso(env, s, b) {
 async function iniciarProva(env, s, b) {
   const m = await matriculaNoCurso(env, s.aluno_id, b.curso);
   if (!m) throw new Error('Você não está matriculado neste curso');
+  if (m.modalidade && m.modalidade !== 'presencial' && m.prazo_ate && m.prazo_ate < hojeLocal()) throw new Error('O prazo para concluir este curso terminou. Fale com o instrutor.');
   const total = (await um(env, 'SELECT COUNT(*) AS n FROM modulos WHERE curso_id = ?', m.curso_id)).n;
   if ((await feitosNoCurso(env, s.aluno_id, m.curso_id)).length < total) throw new Error('Conclua todos os módulos para liberar a avaliação');
   if (await um(env, 'SELECT 1 FROM tentativas WHERE matricula_id = ? AND aprovado = 1', m.id)) throw new Error('Você já foi aprovado nesta avaliação');
@@ -457,6 +513,7 @@ async function iniciarProva(env, s, b) {
   const uid = uidNovo();
   await exec(env, 'DELETE FROM provas_abertas WHERE matricula_id = ?', m.id);
   await exec(env, 'INSERT INTO provas_abertas(uid, matricula_id, avaliacao_id, questoes, expira_em) VALUES(?,?,?,?,?)', uid, m.id, av.id, JSON.stringify(itens), maisMin(180));
+  await registrar(env, null, s, 'prova_iniciar', b.curso, null, uid);
   return { prova: uid, minimo_pct: 70, questoes: qs.map((q, i) => { const alts = JSON.parse(q.alternativas); return { n: i + 1, enunciado: q.enunciado, alternativas: itens[i].perm.map((j) => alts[j]) }; }) };
 }
 
@@ -485,10 +542,190 @@ async function enviarProva(env, s, b) {
     if (!p.tem_cert) await exec(env, "UPDATE matriculas SET status = 'cursando' WHERE id = ?", p.matricula_id);
   }
   await auditar(env, 'aluno:' + s.uid, 'avaliacao', 'tentativas', null, `${pct}%`);
-  return { acertos, total: itens.length, percentual: pct, aprovado, minimo_pct: 70,
+  await registrar(env, null, s, 'prova_enviar', null, null, `${pct}% – ${aprovado ? 'satisfatório' : 'insatisfatório'}`);
+  return { acertos, total: itens.length, percentual: pct, aprovado, resultado: aprovado ? 'Satisfatório' : 'Insatisfatório', minimo_pct: 70,
     // gabarito comentado só para quem foi aprovado; quem refaz vê apenas o que errou e os módulos a revisar
     correcao: correcao.map((c) => aprovado ? c : { n: c.n, certa: c.certa, resposta: c.resposta }),
     revisar: [...revisar].map((x) => JSON.parse(x)).sort((a, b2) => a[0] - b2[0]).map(([ordem, titulo]) => ({ ordem, titulo })) };
+}
+
+// ------------------------------------------------------------------ ensino a distância (NR-01, Anexo II)
+const hojeLocal = (d = Date.now()) => new Date(d + FUSO_MIN * 60000).toISOString().slice(0, 10);
+
+// registro de acessos (Anexo II, itens 4.7 e 4.7.1): guardado sem prazo de exclusão automática
+async function registrar(env, req, u, evento, curso = null, modulo = null, detalhe = null) {
+  let ip = null, agente = null;
+  if (req) {
+    const bruto = req.headers.get('CF-Connecting-IP');
+    ip = bruto ? (await hmac(env, 'ip:' + bruto)).slice(0, 16) : null;
+    agente = (req.headers.get('User-Agent') || '').slice(0, 200) || null;
+  }
+  await exec(env, 'INSERT INTO acessos(usuario_id, aluno_id, evento, curso, modulo, detalhe, ip_hash, agente) VALUES(?,?,?,?,?,?,?,?)',
+    u?.id ?? null, u?.aluno_id ?? null, evento, curso, modulo, detalhe, ip, agente);
+}
+
+async function tempoNoCurso(env, alunoId, cursoId) {
+  const mods = await todos(env, `SELECT x.ordem, x.minutos_minimos, COALESCE((SELECT SUM(e.segundos) FROM estudo_tempo e WHERE e.aluno_id = ? AND e.modulo_id = x.id), 0) AS segundos
+    FROM modulos x WHERE x.curso_id = ? ORDER BY x.ordem`, alunoId, cursoId);
+  const hoje = (await um(env, `SELECT COALESCE(SUM(segundos),0) AS s FROM estudo_tempo WHERE aluno_id = ? AND data = ?`, alunoId, hojeLocal())).s;
+  return { total_segundos: mods.reduce((a, m) => a + m.segundos, 0), hoje_segundos: hoje,
+    modulos: mods.map((m) => ({ ordem: m.ordem, minutos_minimos: m.minutos_minimos || 0, segundos: m.segundos })) };
+}
+
+// pulso de estudo: o site envia a cada ~60 s enquanto a aula está aberta e o aluno ativo
+async function estudo(env, s, b, req) {
+  const m = await matriculaNoCurso(env, s.aluno_id, b.curso);
+  if (!m) throw new Error('Você não está matriculado neste curso');
+  if (!m.modalidade || m.modalidade === 'presencial') return { registrado: 0 };
+  if (m.prazo_ate && m.prazo_ate < hojeLocal()) throw new Error('O prazo para concluir este curso terminou. Fale com o instrutor.');
+  const mod = await um(env, 'SELECT id FROM modulos WHERE curso_id = ? AND ordem = ?', m.curso_id, Number(b.modulo));
+  if (!mod) throw new Error('Módulo inexistente');
+  const agoraMs = Date.now();
+  const desde = s.ultimo_pulso ? (agoraMs - Date.parse(s.ultimo_pulso)) / 1000 : 60;
+  let seg = Math.max(0, Math.min(Number(b.segundos) || 0, 75, desde + 5)); // nunca mais do que o tempo real entre pulsos
+  await exec(env, 'UPDATE sessoes SET ultimo_pulso = ? WHERE id = ?', agora(), s.sessao_id);
+  const dia = hojeLocal(agoraMs);
+  const limite = (m.max_horas_dia || 8) * 3600;
+  const jaHoje = (await um(env, 'SELECT COALESCE(SUM(segundos),0) AS s FROM estudo_tempo WHERE aluno_id = ? AND data = ?', s.aluno_id, dia)).s;
+  seg = Math.floor(Math.min(seg, Math.max(0, limite - jaHoje)));
+  if (seg > 0) {
+    const ex = await um(env, 'SELECT 1 FROM estudo_tempo WHERE aluno_id = ? AND modulo_id = ? AND data = ?', s.aluno_id, mod.id, dia);
+    if (ex) await exec(env, 'UPDATE estudo_tempo SET segundos = segundos + ?, ultimo_em = ? WHERE aluno_id = ? AND modulo_id = ? AND data = ?', seg, agora(), s.aluno_id, mod.id, dia);
+    else {
+      await exec(env, 'INSERT INTO estudo_tempo(aluno_id, modulo_id, data, segundos, primeiro_em, ultimo_em) VALUES(?,?,?,?,?,?)', s.aluno_id, mod.id, dia, seg, agora(), agora());
+      await registrar(env, req, s, 'estudar_modulo', b.curso, Number(b.modulo));
+    }
+    if (m.status === 'inscrito') await exec(env, "UPDATE matriculas SET status = 'cursando' WHERE id = ?", m.id);
+  }
+  const t = await tempoNoCurso(env, s.aluno_id, m.curso_id);
+  return { registrado: seg, limite_diario_atingido: jaHoje + seg >= limite, tempo: t };
+}
+
+// canal de dúvidas com o instrutor (Anexo II, item 4.5)
+async function enviarDuvida(env, s, b, req) {
+  const pergunta = String(b.pergunta || '').trim();
+  if (pergunta.length < 5) throw new Error('Escreva a sua dúvida');
+  if (!(await matriculaNoCurso(env, s.aluno_id, b.curso))) throw new Error('Você não está matriculado neste curso');
+  const uid = uidNovo();
+  await exec(env, 'INSERT INTO duvidas(uid, aluno_id, curso, modulo, pergunta) VALUES(?,?,?,?,?)', uid, s.aluno_id, b.curso, b.modulo ? Number(b.modulo) : null, pergunta.slice(0, 2000));
+  await registrar(env, req, s, 'duvida', b.curso, b.modulo ? Number(b.modulo) : null);
+  return { uid, ok: true };
+}
+const duvidasDoAluno = (env, s) => todos(env, 'SELECT uid, curso, modulo, pergunta, criada_em, resposta, respondida_em, respondida_por FROM duvidas WHERE aluno_id = ? ORDER BY id DESC', s.aluno_id);
+async function duvidasAdmin(env) {
+  const rows = await todos(env, `SELECT d.uid, d.curso, d.modulo, d.pergunta, d.criada_em, d.resposta, d.respondida_em, a.nome_cif, a.cpf_masc
+    FROM duvidas d JOIN alunos a ON a.id = d.aluno_id ORDER BY d.resposta IS NOT NULL, d.id DESC LIMIT 200`);
+  const out = []; for (const r of rows) { const { nome_cif, ...x } = r; out.push({ ...x, aluno: await decifrar(env, nome_cif) }); }
+  return out;
+}
+async function responderDuvida(env, b) {
+  if (!b.uid || !String(b.resposta || '').trim()) throw new Error('Informe a dúvida e a resposta');
+  const r = await exec(env, 'UPDATE duvidas SET resposta = ?, respondida_em = ?, respondida_por = ? WHERE uid = ?', String(b.resposta).trim(), agora(), b.por || 'Instrutor', b.uid);
+  if (!r.meta.changes) throw new Error('Dúvida não encontrada');
+  await auditar(env, 'admin', 'responder', 'duvidas', null, b.uid);
+  return { ok: true };
+}
+
+// parte prática presencial das turmas semipresenciais
+async function registrarPratica(env, b) {
+  const t = await um(env, 'SELECT id, modalidade FROM turmas WHERE codigo = ?', b.turma);
+  if (!t) throw new Error('Turma inexistente: ' + b.turma);
+  if (!['satisfatorio', 'insatisfatorio'].includes(b.resultado)) throw new Error('Resultado deve ser satisfatorio ou insatisfatorio');
+  if (!b.data || !b.local) throw new Error('Informe data e local da prática');
+  const a = await um(env, 'SELECT id FROM alunos WHERE cpf_hmac = ?', await hmac(env, soDigitos(b.cpf)));
+  if (!a) throw new Error('Aluno não encontrado');
+  const r = await exec(env, 'UPDATE matriculas SET pratica_em = ?, pratica_local = ?, pratica_instrutor = ?, pratica_resultado = ? WHERE aluno_id = ? AND turma_id = ?',
+    b.data, b.local, b.instrutor || null, b.resultado, a.id, t.id);
+  if (!r.meta.changes) throw new Error('Aluno não matriculado nesta turma');
+  await auditar(env, 'admin', 'pratica', 'matriculas', null, `${b.turma} ${b.resultado}`);
+  return { ok: true };
+}
+
+// relatório para a fiscalização: acessos, tempo de estudo por dia e avaliações do aluno
+async function registrosAdmin(env, cpf) {
+  const a = await um(env, 'SELECT id, nome_cif, cpf_masc FROM alunos WHERE cpf_hmac = ?', await hmac(env, soDigitos(cpf)));
+  if (!a) throw new Error('Aluno não encontrado');
+  const [acessos, estudoDia, tentativas, matriculas] = await Promise.all([
+    todos(env, 'SELECT quando, evento, curso, modulo, detalhe, ip_hash, agente FROM acessos WHERE aluno_id = ? ORDER BY id', a.id),
+    todos(env, `SELECT e.data, c.codigo AS curso, x.ordem AS modulo, e.segundos, e.primeiro_em, e.ultimo_em FROM estudo_tempo e
+      JOIN modulos x ON x.id = e.modulo_id JOIN cursos c ON c.id = x.curso_id WHERE e.aluno_id = ? ORDER BY e.data, c.codigo, x.ordem`, a.id),
+    todos(env, `SELECT t.codigo AS turma, te.realizada_em, te.acertos, te.total, te.percentual, te.aprovado FROM tentativas te
+      JOIN matriculas m ON m.id = te.matricula_id JOIN turmas t ON t.id = m.turma_id WHERE m.aluno_id = ? ORDER BY te.id`, a.id),
+    todos(env, `SELECT t.codigo AS turma, t.modalidade, m.status, m.criado_em, m.prazo_ate, m.concluida_em, m.pratica_em, m.pratica_local, m.pratica_instrutor, m.pratica_resultado
+      FROM matriculas m JOIN turmas t ON t.id = m.turma_id WHERE m.aluno_id = ? ORDER BY m.id`, a.id),
+  ]);
+  await auditar(env, 'admin', 'consultar_dado_pessoal', 'acessos', a.id, 'relatório de registros');
+  return { aluno: await decifrar(env, a.nome_cif), cpf: a.cpf_masc, matriculas,
+    avaliacoes: tentativas.map((x) => ({ ...x, resultado: x.aprovado ? 'Satisfatório' : 'Insatisfatório' })), estudo_por_dia: estudoDia, acessos };
+}
+
+// alteração de dados do curso (modalidade, cargas, prazo, aviso, projeto pedagógico)
+async function alterarCurso(env, codigo, b) {
+  const c = await um(env, 'SELECT id FROM cursos WHERE codigo = ?', codigo);
+  if (!c) throw new Error('Curso inexistente');
+  if (b.modalidade && !MODALIDADES.includes(b.modalidade)) throw new Error('Modalidade inválida');
+  const ok = ['modalidade', 'carga_ead_horas', 'carga_pratica_horas', 'prazo_dias', 'dedicacao_diaria_min', 'max_horas_dia', 'aviso',
+    'projeto', 'projeto_versao', 'projeto_validado_em', 'projeto_validado_por'];
+  const sets = Object.entries(b).filter(([k]) => ok.includes(k)).map(([k, v]) => [k, k === 'projeto' && v && typeof v === 'object' ? JSON.stringify(v) : v]);
+  if (!sets.length) throw new Error('Nada para alterar');
+  await exec(env, `UPDATE cursos SET ${sets.map(([k]) => k + ' = ?').join(', ')}, atualizado_em = ? WHERE id = ?`, ...sets.map(([, v]) => v), agora(), c.id);
+  if ('carga_ead_horas' in b || b.recalcular_minutos) {
+    const n = (await um(env, 'SELECT COUNT(*) AS n, (SELECT carga_ead_horas FROM cursos WHERE id = ?) AS h FROM modulos WHERE curso_id = ?', c.id, c.id));
+    const min = n.n && n.h ? Math.round(n.h * 60 / n.n) : 0;
+    await exec(env, 'UPDATE modulos SET minutos_minimos = ? WHERE curso_id = ?', min, c.id);
+  }
+  await auditar(env, 'admin', 'alterar', 'cursos', c.id, sets.map(([k]) => k).join(','));
+  return { codigo, alterado: sets.map(([k]) => k) };
+}
+
+async function projetoPublico(env, codigo) {
+  const c = await curso(env, codigo);
+  if (!c || !c.projeto) return null;
+  const inst = await todos(env, 'SELECT nome, formacao, registros, funcao FROM instrutores WHERE ativo = 1 ORDER BY principal DESC, id');
+  return { codigo: c.codigo, sigla: c.sigla, titulo: c.titulo, norma: c.norma, modalidade: c.modalidade, carga_horas: c.carga_horas,
+    carga_ead_horas: c.carga_ead_horas, carga_pratica_horas: c.carga_pratica_horas, prazo_dias: c.prazo_dias,
+    dedicacao_diaria_min: c.dedicacao_diaria_min, max_horas_dia: c.max_horas_dia, validade_meses: c.validade_meses,
+    versao: c.projeto_versao, validado_em: c.projeto_validado_em, validado_por: c.projeto_validado_por,
+    instrutores: inst.map((i) => ({ ...i, registros: JSON.parse(i.registros || '[]') })),
+    modulos: c.modulos.map((m) => ({ ordem: m.ordem, titulo: m.titulo, minutos_minimos: m.minutos_minimos })),
+    legislacao: c.legislacao, ...c.projeto };
+}
+
+// versão 2 do esquema: pode ser executada mais de uma vez
+async function migrar(env) {
+  const feito = [];
+  const colunas = async (t) => (await todos(env, `PRAGMA table_info(${t})`)).map((c) => c.name);
+  const add = async (t, col, def) => { if (!(await colunas(t)).includes(col)) { await exec(env, `ALTER TABLE ${t} ADD COLUMN ${col} ${def}`); feito.push(`${t}.${col}`); } };
+  await add('cursos', 'carga_ead_horas', 'REAL');
+  await add('cursos', 'carga_pratica_horas', 'REAL');
+  await add('cursos', 'prazo_dias', 'INTEGER');
+  await add('cursos', 'dedicacao_diaria_min', 'INTEGER');
+  await add('cursos', 'max_horas_dia', 'REAL DEFAULT 8');
+  await add('cursos', 'projeto', 'TEXT');
+  await add('cursos', 'projeto_versao', 'TEXT');
+  await add('cursos', 'projeto_validado_em', 'TEXT');
+  await add('cursos', 'projeto_validado_por', 'TEXT');
+  await add('modulos', 'minutos_minimos', 'INTEGER');
+  await add('turmas', 'modalidade', "TEXT DEFAULT 'presencial'");
+  await add('matriculas', 'prazo_ate', 'TEXT');
+  await add('matriculas', 'pratica_em', 'TEXT');
+  await add('matriculas', 'pratica_local', 'TEXT');
+  await add('matriculas', 'pratica_instrutor', 'TEXT');
+  await add('matriculas', 'pratica_resultado', 'TEXT');
+  await add('sessoes', 'ultimo_pulso', 'TEXT');
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS acessos (id INTEGER PRIMARY KEY, quando TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+      usuario_id INTEGER, aluno_id INTEGER, evento TEXT NOT NULL, curso TEXT, modulo INTEGER, detalhe TEXT, ip_hash TEXT, agente TEXT)`),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS ix_acessos_aluno ON acessos(aluno_id, id)'),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS estudo_tempo (aluno_id INTEGER NOT NULL, modulo_id INTEGER NOT NULL, data TEXT NOT NULL,
+      segundos INTEGER NOT NULL DEFAULT 0, primeiro_em TEXT, ultimo_em TEXT, PRIMARY KEY (aluno_id, modulo_id, data))`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS duvidas (id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, aluno_id INTEGER NOT NULL, curso TEXT NOT NULL,
+      modulo INTEGER, pergunta TEXT NOT NULL, criada_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), resposta TEXT, respondida_em TEXT, respondida_por TEXT)`),
+    env.DB.prepare("UPDATE turmas SET modalidade = 'presencial' WHERE modalidade IS NULL"),
+    env.DB.prepare("INSERT INTO config(chave, valor) VALUES('versao_esquema','2') ON CONFLICT(chave) DO UPDATE SET valor = '2'"),
+  ]);
+  await auditar(env, 'admin', 'migrar', 'config', null, 'esquema v2: ' + feito.join(','));
+  return { ok: true, colunas_novas: feito };
 }
 
 // ------------------------------------------------------------------ roteador
@@ -513,22 +750,30 @@ export default {
         }
         if (p === '/api/estatisticas') return json(req, await estatisticas(env), 200, 300);
         if (p === '/api/validar') return json(req, await validar(env, url.searchParams.get('c'), url.searchParams.get('k')));
+        if (p.startsWith('/api/projeto/')) {
+          const pr = await projetoPublico(env, decodeURIComponent(p.split('/')[3] || ''));
+          return pr ? json(req, pr, 200, 300) : erro(req, 404, 'Projeto pedagógico não publicado');
+        }
       }
       if (p.startsWith('/api/aluno/')) {
         const corpo = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
-        if (req.method === 'POST' && p === '/api/aluno/ativar') return json(req, await ativar(env, corpo));
-        if (req.method === 'POST' && p === '/api/aluno/entrar') return json(req, await entrar(env, corpo));
+        if (req.method === 'POST' && p === '/api/aluno/ativar') return json(req, await ativar(env, corpo, req));
+        if (req.method === 'POST' && p === '/api/aluno/entrar') return json(req, await entrar(env, corpo, req));
         const s = await sessao(env, req);
         if (!s) return erro(req, 401, 'Sessão expirada. Entre novamente.');
-        if (req.method === 'POST' && p === '/api/aluno/sair') { await exec(env, 'DELETE FROM sessoes WHERE id = ?', s.sessao_id); return json(req, { ok: true }); }
+        if (req.method === 'POST' && p === '/api/aluno/sair') { await registrar(env, req, s, 'sair'); await exec(env, 'DELETE FROM sessoes WHERE id = ?', s.sessao_id); return json(req, { ok: true }); }
         if (req.method === 'GET' && p === '/api/aluno/painel') return json(req, await painel(env, s));
         if (req.method === 'GET' && p.startsWith('/api/aluno/curso/')) {
           // conteúdo completo só para quem está matriculado no curso
           const codigo = decodeURIComponent(p.split('/')[4] || '');
           if (!(await matriculaNoCurso(env, s.aluno_id, codigo))) return erro(req, 403, 'Conteúdo disponível apenas para alunos matriculados neste curso');
           const c = await curso(env, codigo);
+          if (c) await registrar(env, req, s, 'abrir_curso', codigo);
           return c ? json(req, c) : erro(req, 404, 'Curso não encontrado');
         }
+        if (req.method === 'POST' && p === '/api/aluno/estudo') return json(req, await estudo(env, s, corpo, req));
+        if (req.method === 'POST' && p === '/api/aluno/duvida') return json(req, await enviarDuvida(env, s, corpo, req), 201);
+        if (req.method === 'GET' && p === '/api/aluno/duvidas') return json(req, await duvidasDoAluno(env, s));
         if (req.method === 'POST' && p === '/api/aluno/progresso') return json(req, await progresso(env, s, corpo));
         if (req.method === 'POST' && p === '/api/aluno/prova/iniciar') return json(req, await iniciarProva(env, s, corpo));
         if (req.method === 'POST' && p === '/api/aluno/prova/enviar') return json(req, await enviarProva(env, s, corpo));
@@ -554,6 +799,12 @@ export default {
         if (req.method === 'POST' && p === '/api/admin/acesso') return json(req, await codigoNovoAdmin(env, corpo));
         if (req.method === 'POST' && p === '/api/admin/certificados') return json(req, await emitirCertificado(env, corpo), 201);
         if (req.method === 'PATCH' && seg[3] === 'certificados' && seg[4]) return json(req, await atualizarCertificado(env, decodeURIComponent(seg[4]), corpo));
+        if (req.method === 'POST' && p === '/api/admin/migrar') return json(req, await migrar(env));
+        if (req.method === 'POST' && seg[3] === 'cursos' && seg[4]) return json(req, await alterarCurso(env, decodeURIComponent(seg[4]), corpo));
+        if (req.method === 'POST' && p === '/api/admin/pratica') return json(req, await registrarPratica(env, corpo));
+        if (req.method === 'GET' && p === '/api/admin/registros') return json(req, await registrosAdmin(env, url.searchParams.get('cpf')));
+        if (req.method === 'GET' && p === '/api/admin/duvidas') return json(req, await duvidasAdmin(env));
+        if (req.method === 'POST' && p === '/api/admin/duvidas/responder') return json(req, await responderDuvida(env, corpo));
       }
       return erro(req, 404, 'Rota não encontrada');
     } catch (e) {

@@ -1,6 +1,6 @@
 # Treinamentos CONSEG Treinar
 
-Material de apoio aos treinamentos presenciais de NR 10, NR 10 Telecom (provedores de fibra óptica), NR 35 e NR 06.
+Treinamentos de segurança do trabalho nas modalidades EAD e semipresencial (NR-01, item 1.7.9 e Anexo II) e presenciais quando a norma exige (NR-35 e NR-18).
 
 Site: https://treinamentos.consegtreinar.com
 
