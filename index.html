@@ -402,7 +402,7 @@ function vitrine(k, erroMsg) {
             ${c.modalidade !== 'presencial' && c.prazo ? `<li><b>Prazo para concluir:</b> ${c.prazo} dias a partir da matrícula</li>` : ''}
             ${c.modalidade !== 'presencial' && c.dedicacao ? `<li><b>Dedicação recomendada:</b> pelo menos ${c.dedicacao} minutos por dia, até ${horas(c.maxDia || 8)} por dia</li>` : ''}
             ${c.validade ? `<li><b>Validade do certificado:</b> ${c.validade} meses</li>` : ''}
-            <li><b>Módulos:</b> ${c.modulos.length}${c.modalidade !== 'presencial' && c.modulos[0]?.min ? `, cada um com tempo mínimo de estudo de ${c.modulos[0].min} minutos` : ''}</li>
+            <li><b>Módulos:</b> ${c.modulos.length}${c.modalidade !== 'presencial' && c.modulos[0]?.min ? `, cada um com tempo mínimo de estudo de ${c.modulos[0].min} minutos; a avaliação libera ao completar ${horas(c.ead)} de estudo a distância` : ''}</li>
             <li><b>Avaliação:</b> 10 questões de múltipla escolha sobre situações de trabalho; resultado satisfatório com 70% ou mais${c.modalidade === 'semipresencial' ? '; a prática presencial também é avaliada' : ''}</li>
             ${c.modalidade !== 'presencial' ? '<li><b>Dúvidas:</b> canal com o instrutor dentro da área do aluno, resposta em até 2 dias úteis</li>' : ''}
             <li><b>Certificado:</b> com QR code e validação on-line em validar.consegtreinar.com</li>
@@ -440,13 +440,13 @@ function cursoAula(k, i) {
       </details>
       <div class="main">
         <div id="alerta-curso"></div>
-        ${MAT(k) ? `<div class="aviso-al"><span>${MAT(k).aprovado_na_prova ? '✓ Você foi aprovado na avaliação deste curso.' : MAT(k).prova_liberada ? '✓ Todos os módulos estudados: a avaliação final está liberada.' : `${ead ? `${feitos(k).length} de ${c.modulos.length} módulos concluídos. O tempo de estudo é registrado enquanto a aula está aberta.${mt.prazo_ate ? ` Prazo para concluir: ${mt.prazo_ate.split('-').reverse().join('/')}.` : ''}` : `Você está matriculado: ${feitos(k).length} de ${c.modulos.length} módulos estudados. Marque cada módulo ao terminar.`}`}</span>${MAT(k).prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Fazer a avaliação</a>` : '<a class="btn claro" href="#/aluno">Área do aluno</a>'}</div>`
+        ${MAT(k) ? `<div class="aviso-al"><span>${MAT(k).aprovado_na_prova ? '✓ Você foi aprovado na avaliação deste curso.' : MAT(k).prova_liberada ? '✓ Todos os módulos estudados: a avaliação final está liberada.' : `${ead ? `${feitos(k).length} de ${c.modulos.length} módulos concluídos · ${minTxt(mt.tempo?.total_segundos)} de ${horas(mt.carga_ead_horas)} de estudo. O tempo de estudo é registrado enquanto a aula está aberta.${mt.prazo_ate ? ` Prazo para concluir: ${mt.prazo_ate.split('-').reverse().join('/')}.` : ''}` : `Você está matriculado: ${feitos(k).length} de ${c.modulos.length} módulos estudados. Marque cada módulo ao terminar.`}`}</span>${MAT(k).prova_liberada ? `<a class="btn" href="#/aluno/prova/${k}">Fazer a avaliação</a>` : '<a class="btn claro" href="#/aluno">Área do aluno</a>'}</div>`
           : TOKEN ? '' : `<div class="aviso-al"><span>Aluno matriculado? Entre na área do aluno para registrar seu progresso e fazer a avaliação final.</span><a class="btn claro" href="#/aluno">Área do aluno</a></div>`}
         ${i === 1 ? `<div class="vig">${vig}</div>${c.aviso2027 ? `<div class="aviso" style="margin-bottom:18px"><b>${k.startsWith('nr10') ? 'O que muda em 2027:' : 'Atenção:'}</b> ${c.aviso2027}</div>` : ''}` : ''}
         <article class="painel">
           <div class="mod-n">Módulo ${i} de ${c.modulos.length}</div>
           <h2>${m.t}</h2>
-          ${ead && !feito && !mt.aprovado_na_prova ? `<div class="tempo" id="tempo-box">${tempoTxt(tMod)}</div>` : ''}
+          ${ead && !mt.aprovado_na_prova && (!feito || !mt.carga_cumprida) ? `<div class="tempo" id="tempo-box">${feito ? totalTxt(mt) : tempoTxt(tMod)}</div>` : ''}
           ${m.r.map(p => p.startsWith('<ol') || p.startsWith('<ul') ? p : `<p>${p}</p>`).join('')}
           <div class="pontos"><h4>Pontos-chave</h4><ul>${m.k.map(x => `<li>${x}</li>`).join('')}</ul></div>
           ${m.v.length ? `<div class="videos"><h4>Vídeos</h4><div class="vgrid">${m.v.map(videoCard).join('')}</div></div>` : ''}
@@ -466,7 +466,7 @@ function cursoAula(k, i) {
     $('#duv-env').onclick = async () => { const t = $('#duv-txt').value.trim(); if (!t) return;
       try { await api('/api/aluno/duvida', { curso: k, modulo: i, pergunta: t }); $('#duv-txt').value = ''; mostrar('#duv-msg', 'Dúvida enviada ao instrutor.', 'ok'); }
       catch (er) { mostrar('#duv-msg', esc(er.message)); } };
-    if (!feito && !mt.aprovado_na_prova) iniciarPulso(k, i);
+    if (!mt.aprovado_na_prova && (!feito || !mt.carga_cumprida)) iniciarPulso(k, i);
   }
   $('#marcar').onclick = async () => {
     const mt = MAT(k);
@@ -490,6 +490,10 @@ function tempoTxt(t) {
   return s >= min * 60 ? `✓ Tempo mínimo deste módulo cumprido (${minTxt(s)} de ${min} min). Você já pode concluir o módulo.`
     : `Tempo de estudo neste módulo: <b>${minTxt(s)}</b> de ${min} min exigidos. O tempo conta com a aula aberta e você ativo na página.<div class="bar"><i style="width:${p}%"></i></div>`;
 }
+function totalTxt(mt) {
+  const s = mt.tempo?.total_segundos || 0, h = mt.carga_ead_horas || 0, p = h ? Math.min(100, Math.round(100 * s / (h * 3600))) : 100;
+  return `Tempo total de estudo no curso: <b>${minTxt(s)}</b> de ${horas(h)} exigidas. A avaliação libera quando todos os módulos estiverem concluídos e a carga a distância estiver completa. Revise os módulos para completar o tempo.<div class="bar"><i style="width:${p}%"></i></div>`;
+}
 function pararPulso() { if (PULSO) { clearInterval(PULSO); PULSO = null; } }
 function iniciarPulso(k, i) {
   pararPulso();
@@ -500,7 +504,8 @@ function iniciarPulso(k, i) {
       const r = await api('/api/aluno/estudo', { curso: k, modulo: i, segundos: 60 });
       const mt = MAT(k); if (mt) mt.tempo = r.tempo;
       const t = r.tempo.modulos.find(x => x.ordem === i), box = $('#tempo-box');
-      if (box) box.innerHTML = tempoTxt(t) + (r.limite_diario_atingido ? '<div class="msg erro" style="display:block">Você atingiu o limite de estudo de hoje. Continue amanhã.</div>' : '');
+      if (mt) { mt.carga_cumprida = !mt.carga_ead_horas || r.tempo.total_segundos >= mt.carga_ead_horas * 3600; mt.prova_liberada = !mt.aprovado_na_prova && mt.feitos.length === mt.modulos_total && mt.carga_cumprida; }
+      if (box) box.innerHTML = (mt?.feitos.includes(i) ? totalTxt(mt) : tempoTxt(t)) + (r.limite_diario_atingido ? '<div class="msg erro" style="display:block">Você atingiu o limite de estudo de hoje. Continue amanhã.</div>' : '');
       if (t.segundos >= t.minutos_minimos * 60 && $('#marcar')) $('#marcar').disabled = false;
     } catch (e) { alertaCurso(e.message); pararPulso(); }
   }, 60000);
@@ -572,7 +577,7 @@ function telaAluno() {
   $('#app').innerHTML = `<div class="al-wrap">
     <div class="al-top"><div><h1>Olá, ${esc(P.nome.split(' ')[0])}</h1><small style="color:var(--cinza)">CPF ${esc(P.cpf)}</small></div>
       <button class="btn claro" id="sair">Sair</button></div>
-    <div class="aviso-al"><span>Nos cursos a distância, cada módulo tem um tempo mínimo de estudo, contado enquanto a aula está aberta. Ao cumprir o tempo, conclua o módulo. Com todos os módulos concluídos, a avaliação final é liberada: 10 questões de múltipla escolha, resultado satisfatório com ${P.minimo_pct}% ou mais.</span></div>
+    <div class="aviso-al"><span>Nos cursos a distância, cada módulo tem um tempo mínimo de estudo, contado enquanto a aula está aberta. Ao cumprir o tempo, conclua o módulo. Com todos os módulos concluídos e a carga horária a distância completa, a avaliação final é liberada: 10 questões de múltipla escolha, resultado satisfatório com ${P.minimo_pct}% ou mais.</span></div>
     ${cards || '<div class="painel">Nenhuma matrícula encontrada. Fale com o instrutor.</div>'}
     <section class="sec"><h2>Minhas dúvidas</h2><div id="minhas-duv">Carregando…</div>
       <p class="nota">Envie dúvidas pelo campo no fim de cada módulo. Também pode falar com o instrutor pelo <a href="${linkZap('Olá! Tenho uma dúvida sobre o meu treinamento na CONSEG.')}" target="_blank" rel="noopener">WhatsApp ${CONTATO.fone}</a>.</p></section>
@@ -714,7 +719,7 @@ async function telaProjeto(k) {
     <h2>f) Infraestrutura operacional de apoio</h2><p>${esc(p.infraestrutura)}</p>
     <h2>g) h) i) Carga horária, prazo e dedicação</h2>
     <table class="tab"><tr><th>Carga total</th><td>${horas(p.carga_horas)}</td></tr>
-      <tr><th>A distância (EAD)</th><td>${horas(p.carga_ead_horas)}</td></tr>
+      <tr><th>A distância (EAD)</th><td>${horas(p.carga_ead_horas)} – tempo de estudo registrado pela plataforma; a avaliação só libera com a carga completa</td></tr>
       ${p.carga_pratica_horas ? `<tr><th>Prática presencial</th><td>${horas(p.carga_pratica_horas)}</td></tr>` : ''}
       <tr><th>Tempo mínimo diário de dedicação</th><td>${p.dedicacao_diaria_min} minutos (máximo ${horas(p.max_horas_dia || 8)} por dia)</td></tr>
       <tr><th>Prazo máximo para conclusão</th><td>${p.prazo_dias} dias a partir da matrícula</td></tr>

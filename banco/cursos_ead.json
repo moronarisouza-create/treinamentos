@@ -37,7 +37,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 4,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "acidentes": {
   "modalidade": "ead",
@@ -77,7 +80,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 4,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "direcao": {
   "modalidade": "ead",
@@ -115,7 +121,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 6,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr10": {
   "modalidade": "semipresencial",
@@ -162,7 +171,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 12,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr10tel": {
   "modalidade": "semipresencial",
@@ -208,7 +220,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 11,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr33sup": {
   "modalidade": "semipresencial",
@@ -254,7 +269,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 12,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr33trab": {
   "modalidade": "semipresencial",
@@ -300,7 +318,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 8,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr11": {
   "modalidade": "semipresencial",
@@ -346,7 +367,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 8,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr12": {
   "modalidade": "semipresencial",
@@ -391,7 +415,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 5,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr20": {
   "modalidade": "semipresencial",
@@ -436,7 +463,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 5,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr34": {
   "modalidade": "semipresencial",
@@ -481,7 +511,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 4,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "h2s": {
   "modalidade": "semipresencial",
@@ -500,7 +533,7 @@
     "Limites de exposição e alarmes do detector",
     "Fuga contra o vento e resgate só com proteção respiratória"
    ],
-   "estrategia": "Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo e avaliação on-line. A parte prática é presencial, com instrutor, porque o item 1.7.9.1 da NR-01 só admite prática a distância quando a norma específica permite.",
+   "estrategia": "Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo e avaliação on-line. A parte prática é presencial, com instrutor, porque o uso do detector e a vedação da proteção respiratória só se aprendem com o equipamento em mãos.",
    "atividades_praticas": [
     "Uso e teste do detector de H₂S",
     "Colocação e teste de vedação da proteção respiratória",
@@ -526,7 +559,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 4,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "incendio": {
   "modalidade": "semipresencial",
@@ -542,7 +578,7 @@
     "Classes de incêndio e agente extintor correto",
     "Acionamento do Corpo de Bombeiros (193)"
    ],
-   "estrategia": "Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo e avaliação on-line. A parte prática é presencial, com instrutor, porque o item 1.7.9.1 da NR-01 só admite prática a distância quando a norma específica permite.",
+   "estrategia": "Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo e avaliação on-line. A parte prática é presencial, com instrutor, porque o uso do extintor só se aprende com fogo controlado e o equipamento real.",
    "atividades_praticas": [
     "Inspeção de extintores",
     "Combate a princípio de incêndio com extintor",
@@ -568,7 +604,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 5,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "socorros": {
   "modalidade": "semipresencial",
@@ -584,7 +623,7 @@
     "Acionar o SAMU 192 cedo",
     "Não agravar a vítima"
    ],
-   "estrategia": "Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo e avaliação on-line. A parte prática é presencial, com instrutor, porque o item 1.7.9.1 da NR-01 só admite prática a distância quando a norma específica permite.",
+   "estrategia": "Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo e avaliação on-line. A parte prática é presencial, com instrutor, porque a reanimação cardiopulmonar e as imobilizações só se aprendem praticando em manequim.",
    "atividades_praticas": [
     "Reanimação cardiopulmonar (RCP) em manequim",
     "Desobstrução de vias aéreas",
@@ -610,7 +649,10 @@
    "avaliacao": "Avaliação final on-line, com login individual, de 10 questões de múltipla escolha sorteadas do banco de questões do curso, que trazem situações reais de trabalho. Resultado satisfatório com 70% ou mais de acertos; abaixo disso, o resultado é insatisfatório, o progresso é zerado e o aluno refaz os módulos antes de nova avaliação. A avaliação só é liberada depois de todos os módulos concluídos com o tempo mínimo. Na parte prática presencial, o instrutor avalia a execução de cada atividade prática e registra resultado satisfatório ou insatisfatório. O certificado só é emitido com as duas etapas satisfatórias.",
    "registros": "A plataforma registra login e saída, abertura de cada curso, tempo de estudo por módulo e por dia, conclusão de módulos, envio de dúvidas, início e envio de cada avaliação e o resultado. Os registros ficam guardados por, no mínimo, 2 anos após o vencimento do certificado (Anexo II, item 4.7.1) e podem ser emitidos por aluno para a Inspeção do Trabalho."
   },
-  "projeto_versao": "1 – dez/2026"
+  "projeto_versao": "1 – dez/2026",
+  "minutos_por_modulo": 5,
+  "projeto_validado_em": "2026-12-21",
+  "projeto_validado_por": "Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)"
  },
  "nr35": {
   "modalidade": "presencial",

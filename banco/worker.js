@@ -473,7 +473,9 @@ async function painel(env, s) {
       dedicacao_diaria_min: m.dedicacao_diaria_min, max_horas_dia: m.max_horas_dia, prazo_ate: m.prazo_ate, prazo_vencido: !!vencido,
       tempo, pratica: m.modalidade === 'semipresencial' ? { em: m.pratica_em, local: m.pratica_local, resultado: m.pratica_resultado } : null,
       tentativas: tent.map((x) => ({ ...x, resultado: x.aprovado ? 'Satisfatório' : 'Insatisfatório' })),
-      aprovado_na_prova: aprovado, prova_liberada: !aprovado && !vencido && feitos.length === m.total, certificado: m.certificado });
+      carga_cumprida: !ead || !m.carga_ead_horas || (tempo?.total_segundos || 0) >= m.carga_ead_horas * 3600,
+      aprovado_na_prova: aprovado, prova_liberada: !aprovado && !vencido && feitos.length === m.total
+        && (!ead || !m.carga_ead_horas || (tempo?.total_segundos || 0) >= m.carga_ead_horas * 3600), certificado: m.certificado });
   }
   return { nome: await decifrar(env, a.nome_cif), cpf: a.cpf_masc, minimo_pct: 70, cursos };
 }
@@ -505,6 +507,12 @@ async function iniciarProva(env, s, b) {
   if (m.modalidade && m.modalidade !== 'presencial' && m.prazo_ate && m.prazo_ate < hojeLocal()) throw new Error('O prazo para concluir este curso terminou. Fale com o instrutor.');
   const total = (await um(env, 'SELECT COUNT(*) AS n FROM modulos WHERE curso_id = ?', m.curso_id)).n;
   if ((await feitosNoCurso(env, s.aluno_id, m.curso_id)).length < total) throw new Error('Conclua todos os módulos para liberar a avaliação');
+  if (m.modalidade && m.modalidade !== 'presencial') {
+    const c = await um(env, 'SELECT carga_ead_horas FROM cursos WHERE id = ?', m.curso_id);
+    const seg = (await tempoNoCurso(env, s.aluno_id, m.curso_id)).total_segundos;
+    if (c?.carga_ead_horas && seg < c.carga_ead_horas * 3600)
+      throw new Error(`A avaliação libera quando você completar ${c.carga_ead_horas} h de estudo a distância (NR-01, Anexo II, item 2.3). Faltam ${Math.ceil((c.carga_ead_horas * 3600 - seg) / 60)} minutos.`);
+  }
   if (await um(env, 'SELECT 1 FROM tentativas WHERE matricula_id = ? AND aprovado = 1', m.id)) throw new Error('Você já foi aprovado nesta avaliação');
   const av = await um(env, "SELECT id FROM avaliacoes WHERE curso_id = ? AND tipo = 'teorica'", m.curso_id);
   const n = Number((await um(env, "SELECT valor FROM config WHERE chave = 'prova_questoes'"))?.valor || 10);
@@ -669,7 +677,9 @@ async function alterarCurso(env, codigo, b) {
   const sets = Object.entries(b).filter(([k]) => ok.includes(k)).map(([k, v]) => [k, k === 'projeto' && v && typeof v === 'object' ? JSON.stringify(v) : v]);
   if (!sets.length) throw new Error('Nada para alterar');
   await exec(env, `UPDATE cursos SET ${sets.map(([k]) => k + ' = ?').join(', ')}, atualizado_em = ? WHERE id = ?`, ...sets.map(([, v]) => v), agora(), c.id);
-  if ('carga_ead_horas' in b || b.recalcular_minutos) {
+  if (b.minutos_por_modulo != null) {
+    await exec(env, 'UPDATE modulos SET minutos_minimos = ? WHERE curso_id = ?', Number(b.minutos_por_modulo), c.id);
+  } else if (b.recalcular_minutos) {
     const n = (await um(env, 'SELECT COUNT(*) AS n, (SELECT carga_ead_horas FROM cursos WHERE id = ?) AS h FROM modulos WHERE curso_id = ?', c.id, c.id));
     const min = n.n && n.h ? Math.round(n.h * 60 / n.n) : 0;
     await exec(env, 'UPDATE modulos SET minutos_minimos = ? WHERE curso_id = ?', min, c.id);

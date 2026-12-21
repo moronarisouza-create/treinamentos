@@ -39,7 +39,21 @@ PRINC_BASE = ['Hierarquia das medidas de prevenção da NR-01: eliminar o perigo
               'Direito de recusa diante de risco grave e iminente (NR-01, item 1.4.3)',
               'Responsabilidades do empregador e do trabalhador']
 
-def est(mod, extra=''):
+PRAT_PEDAG = {
+ 'h2s': 'porque o uso do detector e a vedação da proteção respiratória só se aprendem com o equipamento em mãos.',
+ 'incendio': 'porque o uso do extintor só se aprende com fogo controlado e o equipamento real.',
+ 'socorros': 'porque a reanimação cardiopulmonar e as imobilizações só se aprendem praticando em manequim.',
+}
+# tempo mínimo por módulo definido pelo responsável técnico em 21/12/2026; a avaliação exige ainda a carga EAD total
+MIN_MOD = {'nr06': 4, 'acidentes': 4, 'direcao': 6, 'nr10': 12, 'nr10tel': 11, 'nr33sup': 12, 'nr33trab': 8,
+           'nr11': 8, 'nr12': 5, 'nr20': 5, 'nr34': 4, 'h2s': 4, 'incendio': 5, 'socorros': 5}
+VALIDACAO = {'projeto_validado_em': '2026-12-21',
+             'projeto_validado_por': 'Lucas Moronari de Souza – responsável técnico (MTE ES/001332.3 · CREA-ES 052884/TD)'}
+
+def est(mod, extra='', k=None):
+    if k in PRAT_PEDAG:
+        return ('Curso semipresencial. A parte teórica é feita a distância, na plataforma, com tempo mínimo de estudo por módulo '
+                'e avaliação on-line. A parte prática é presencial, com instrutor, ' + PRAT_PEDAG[k])
     if mod == 'ead':
         return ('Curso 100% a distância. O aluno estuda os módulos na ordem do conteúdo programático, com tempo mínimo de '
                 'estudo em cada um, e tira dúvidas com o instrutor pelo canal da plataforma. ' + extra).strip()
@@ -127,7 +141,7 @@ def projeto(k, d):
     p = {
       'objetivo_geral': d['obj'],
       'principios': d['princ'],
-      'estrategia': est(mod, d.get('extra', '')),
+      'estrategia': est(mod, d.get('extra', ''), k),
       'atividades_praticas': d['prat_txt'],
       'responsavel_tecnico': RT,
       'infraestrutura': INFRA_PRAT if mod == 'semipresencial' else INFRA,
@@ -143,7 +157,8 @@ def projeto(k, d):
 saida = {}
 for k, d in C.items():
     saida[k] = {'modalidade': d['mod'], 'carga_ead_horas': d['ead'], 'carga_pratica_horas': d['prat'], 'prazo_dias': d['prazo'],
-                'dedicacao_diaria_min': 60, 'max_horas_dia': 8, 'projeto': projeto(k, d), 'projeto_versao': '1 – dez/2026'}
+                'dedicacao_diaria_min': 60, 'max_horas_dia': 8, 'projeto': projeto(k, d), 'projeto_versao': '1 – dez/2026',
+                'minutos_por_modulo': MIN_MOD[k], **VALIDACAO}
 for k in ('nr35', 'nr18'):
     saida[k] = {'modalidade': 'presencial', 'carga_ead_horas': 0, 'carga_pratica_horas': None, 'prazo_dias': None, 'dedicacao_diaria_min': None}
 saida['nr35']['aviso'] = ('Treinamento 100% presencial, como exige o item 35.4.5 da NR-35 (Portaria MTE nº 1.259/2026). O conteúdo desta '
