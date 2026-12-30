@@ -244,5 +244,78 @@ const DOCS = (() => {
     }).join('');
   }
 
-  return { pgr };
+
+  // =================================================================== LTCAT
+  const NOCIVOS = ['fisico', 'quimico', 'biologico'];
+  const nr = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
+  function conclusaoAgente(r) {
+    const v = nr(r.intensidade), lt = nr(r.limite), na = nr(r.nivel_acao), un = UNMED[r.unidade] || '';
+    if (r.tp_aval == 1 && v !== null && lt !== null) {
+      if (v > lt) return `A exposição (${num(r.intensidade)} ${un}) <b>ultrapassa</b> o limite de tolerância (${num(r.limite)} ${un})${r.nr15_anexo ? ' – NR-15, ' + e(r.nr15_anexo) : ''}.`;
+      if (na !== null && v >= na) return `A exposição (${num(r.intensidade)} ${un}) está <b>acima do nível de ação</b> (${num(r.nivel_acao)} ${un}) e abaixo do limite de tolerância (${num(r.limite)} ${un}): exige medidas preventivas e informação no eSocial.`;
+      return `A exposição (${num(r.intensidade)} ${un}) está abaixo do ${na !== null ? 'nível de ação (' + num(r.nivel_acao) + ' ' + un + ')' : 'limite de tolerância (' + num(r.limite) + ' ' + un + ')'}.`;
+    }
+    return r.tp_aval == 2 ? 'Agente avaliado qualitativamente' + (r.nr15_anexo ? ` (NR-15, ${e(r.nr15_anexo)})` : '') + '.' : 'Agente reconhecido; avaliação não realizada.';
+  }
+  const efic = (u, ef) => { const m = (k) => (k ? '(X)' : '( )'); const na = u == 0 || u === null || u === undefined || u === '';
+    return `${m(u == 2 && ef === 'S')} Eficaz | ${m(u == 2 && ef === 'N')} Não eficaz | ${m(na)} Não aplicável | ${m(u == 1)} Não possui`; };
+  function ltcat(d, o) {
+    const emp = d.empresa.razao, setores = d.setores.filter((s) => d.funcoes.some((f) => f.setor_id === s.id));
+    const sig = o.avaliadores.filter((p) => ['eng_seg', 'med_trab'].includes(p.profissao)), apoio = o.avaliadores.filter((p) => !sig.includes(p));
+    let n = 1; const titulos = ['1 Identificação da empresa']; const sec = (t) => { titulos.push(`${++n} ${t}`); return `<h2 class="s">${n} ${t.toUpperCase()}</h2>`; };
+    const cargos = () => setores.map((s, si) => { const inf = d.setinfo.find((i) => i.setor_id === s.id);
+      return `<h3 class="s quebra">${n}.${si + 1} Setor: ${e(s.dsc_setor)}</h3><p style="text-align:left"><b>Descrição dos elementos do ambiente</b><br>${ambiente(inf).split(', ').join('<br>') || e(inf?.descricao || 'Não informado')}</p>` +
+      d.funcoes.filter((f) => f.setor_id === s.id).map((f, fi) => {
+        const ag = riscosDaFuncao(d, f).filter((r) => NOCIVOS.includes(r.tipo));
+        const insal = ag.filter((r) => r.nr15_anexo && (r.nr15_grau || nr(r.intensidade) > nr(r.limite)));
+        const peric = ag.concat(riscosDaFuncao(d, f)).filter((r) => r.nr16_anexo);
+        const t24 = [...new Set(ag.map((r) => r.cod_esocial).filter((c) => c && c !== '09.01.001'))];
+        const apos = ag.filter((r) => r.aposent_cod);
+        const linach = [...new Set(ag.map((r) => r.linach).filter(Boolean))];
+        return `<div style="break-inside:avoid-page"><h3 class="s">${n}.${si + 1}.${fi + 1} Cargo: ${e(f.nome)}</h3>
+          <p style="text-align:left">CBO: ${cbo(f.cbo)} &nbsp;&nbsp; GFIP: ${e(f.gfip || (apos.length ? '' : '1'))}<br><b>Descrição das atividades / gestos profissionais:</b> ${e(f.descricao || 'Não informada')}</p></div>
+          <p style="border-bottom:2px solid #000"><b>Fatores de risco e equipamentos de proteção individual (EPI) utilizados</b></p>
+          ${ag.map((r) => `<div style="break-inside:avoid;margin-bottom:8pt"><p style="text-align:left;margin:0"><b>${e(r.perigo.toUpperCase())}</b>${r.fonte ? '<br><b>Fonte geradora:</b> ' + e(r.fonte) : ''}
+            ${r.tecnica ? '<br><b>Técnica:</b> ' + e(r.tecnica) : ''}${r.intensidade ? `<br><b>Intensidade/concentração:</b> ${e(num(r.intensidade))} ${e(UNMED[r.unidade] || '')}` : ''}${r.limite ? ` &nbsp; <b>L.T.:</b> ${e(num(r.limite))}` : ''}${r.nivel_acao ? ` &nbsp; <b>N.A.:</b> ${e(num(r.nivel_acao))}` : ''}
+            <br><b>Exposição:</b> ${e(r.exposicao || 'Não informada')} &nbsp; <b>Via de absorção:</b> ${e(r.vias || NA)}${r.equipamento ? '<br><b>Equipamento:</b> ' + e(r.equipamento) : ''}${r.data_aval ? ' &nbsp; <b>Data da avaliação:</b> ' + br(r.data_aval) : ''}
+            <br><b>Medidas de controle existentes:</b> ${e(r.medidas || 'Não identificadas')}
+            <br><b>Tecnologia de proteção coletiva (EPC):</b> ${efic(r.utiliz_epc, r.efic_epc)}
+            <br><b>Tecnologia de proteção individual (EPI):</b> ${efic(r.utiliz_epi, r.efic_epi)}${(r.epis || []).length ? ' – ' + r.epis.map((x) => `${e(x.nome)}${x.ca ? ' (CA ' + e(x.ca) + ')' : ''}`).join('; ') : ''}
+            <br><b>Conclusão para o agente:</b> ${conclusaoAgente(r)}</p></div>`).join('') || '<p>Não foram identificados agentes físicos, químicos ou biológicos nocivos nas atividades do cargo.</p>'}
+          <table class="t" style="break-inside:avoid"><tr><th>NR-15 – Atividades e operações insalubres</th><th>NR-16 – Atividades e operações perigosas</th></tr>
+            <tr><td class="l">${insal.length ? insal.map((r) => `${e(r.perigo)}: ${e(r.nr15_anexo)}${r.nr15_grau ? ' – grau ' + e(r.nr15_grau) : ''}`).join('<br>') : 'Não faz jus'}</td><td class="l">${peric.length ? [...new Set(peric.map((r) => e(r.nr16_anexo)))].join('<br>') + '<br>Adicional de 30% (CLT, art. 193), enquanto exposto sem eliminação do risco.' : 'Não faz jus'}</td></tr>
+            <tr><th colspan="2">PARECER TÉCNICO DE APOSENTADORIA ESPECIAL</th></tr></table>
+          <table class="t" style="break-inside:avoid;margin-top:-10pt"><tr><th>LINACH</th><th>Decreto 3.048/1999 – Anexo IV</th><th>eSocial – Tabela 24</th></tr>
+            <tr><td class="l">${linach.length ? linach.map(e).join('<br>') : 'Não se aplica'}</td>
+            <td class="l">${apos.length ? `Aposentadoria especial: <b>faz jus</b><br>${apos.map((r) => `Código ${e(r.aposent_cod)} – ${e(r.perigo)}`).join('<br>')}<br>Código GFIP: ${e(f.gfip || '')}` : `Aposentadoria especial: não faz jus.<br>Código GFIP: ${e(f.gfip || '01')}`}
+              <br>EPI eficaz? ${ag.some((r) => r.utiliz_epi == 2) ? (ag.filter((r) => r.utiliz_epi == 2).every((r) => r.efic_epi === 'S') ? 'Sim' : 'Não') : 'Não se aplica'}
+              <br>EPC eficaz? ${ag.some((r) => r.utiliz_epc == 2) ? (ag.filter((r) => r.utiliz_epc == 2).every((r) => r.efic_epc === 'S') ? 'Sim' : 'Não') : 'Não se aplica'}</td>
+            <td class="l">${t24.length ? t24.map((c) => `<b>${e(c)}</b> – ${e(ag.find((r) => r.cod_esocial === c).perigo)}`).join('<br>') : '<b>09.01.001</b> – Ausência de agente nocivo ou de atividades previstas no Anexo IV do Decreto 3.048/1999'}</td></tr></table>`;
+      }).join(''); }).join('');
+    const instr = [...new Set(d.riscos.map((r) => r.equipamento).filter(Boolean))];
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>LTCAT – ${e(emp)}</title><style>${CSS}</style></head><body>
+      <div class="barra">LTCAT – ${e(emp)} · revisão ${e(o.revisao)} <button onclick="print()">Imprimir / salvar em PDF</button></div>
+      ${capa('LTCAT', 'LAUDO TÉCNICO DAS CONDIÇÕES AMBIENTAIS DE TRABALHO', emp, o.data)}
+      ${paginado(cabecalho('LTCAT – LAUDO TÉCNICO DAS CONDIÇÕES AMBIENTAIS DE TRABALHO', emp, o.revisao, o.data), `
+      %%SUMARIO%%<div class="quebra"></div>${identificacao(d)}
+      ${sec('Responsáveis técnicos')}${avaliadores(sig)}${apoio.length ? '<p><b>Apoio técnico no levantamento de campo:</b></p>' + avaliadores(apoio) : ''}
+      <p class="peq">O LTCAT é expedido por médico do trabalho ou engenheiro de segurança do trabalho (Lei 8.213/1991, art. 58, § 1º).</p>
+      ${sec('Objetivo')}<p>Este laudo tem por objetivo identificar e avaliar os agentes nocivos químicos, físicos e biológicos, ou a associação de agentes, presentes nos ambientes de trabalho da empresa, para fins de comprovação da efetiva exposição do segurado perante a Previdência Social, subsidiando a concessão de aposentadoria especial, o preenchimento do Perfil Profissiográfico Previdenciário (PPP), as informações do evento S-2240 do eSocial e a caracterização de insalubridade e periculosidade.</p>
+      ${sec('Legislação aplicável')}<ul><li>Lei nº 8.213/1991, arts. 57 e 58 (aposentadoria especial e LTCAT);</li><li>Decreto nº 3.048/1999 (Regulamento da Previdência Social), arts. 64 a 70 e Anexo IV;</li>
+        <li>Instrução Normativa PRES/INSS nº 128/2022 e suas alterações (comprovação da exposição a agentes nocivos, LTCAT e PPP);</li><li>CLT, arts. 189 a 197; NR-15 (atividades e operações insalubres) e NR-16 (atividades e operações perigosas), Portaria MTb nº 3.214/1978;</li>
+        <li>NR-09 (avaliação e controle das exposições ocupacionais a agentes físicos, químicos e biológicos) e seus anexos de vibração e calor;</li><li>Normas de Higiene Ocupacional (NHO) da FUNDACENTRO;</li><li>Lista Nacional de Agentes Cancerígenos para Humanos – LINACH (Portaria Interministerial MTE/MS/MPS nº 9/2014);</li>
+        <li>Leiaute do eSocial S-1.3 – Tabela 24 (agentes nocivos e atividades – aposentadoria especial).</li></ul>
+      ${sec('Elementos do laudo')}<p>Conforme a regulamentação previdenciária, este laudo contém: identificação da empresa; identificação do setor e da função; descrição da atividade; identificação dos agentes nocivos capazes de causar danos à saúde e à integridade física; localização das possíveis fontes geradoras; via e periodicidade de exposição ao agente nocivo; metodologia e procedimentos de avaliação; descrição das medidas de controle existentes; conclusão; assinatura e identificação do responsável técnico; e data da realização da avaliação ambiental.</p>
+      ${sec('Atualização e validade')}<p>O LTCAT não tem prazo de validade fixo, mas deve ser atualizado sempre que houver alteração no ambiente de trabalho ou em sua organização, como mudança de layout, substituição de máquinas ou equipamentos, adoção ou alteração de tecnologia de proteção coletiva, ou alcance dos níveis de ação, e revisado em conjunto com o PGR.</p>
+      ${sec('Metodologia de avaliação')}<ul><li>Inspeção dos locais de trabalho e das atividades exercidas;</li><li>Entrevistas com trabalhadores e gestores;</li><li>Reconhecimento qualitativo dos agentes, a partir do inventário de riscos do PGR;</li>
+        <li>Avaliação quantitativa conforme as NHO da FUNDACENTRO (NHO-01 ruído, NHO-06 calor, NHO-09 e NHO-10 vibração, entre outras) e os anexos da NR-15, com equipamentos calibrados;</li><li>Comparação dos resultados com os níveis de ação e limites de tolerância e análise da eficácia das medidas de proteção coletiva e individual.</li></ul>
+      ${sec('Descrição dos setores, cargos, reconhecimento dos riscos ambientais e conclusões')}${cargos()}
+      ${instr.length ? sec('Instrumentação utilizada') + `<ul>${instr.map((x) => `<li>${e(x)}</li>`).join('')}</ul><p class="nota">Certificados de calibração anexos.</p>` : ''}
+      ${sec('Referências bibliográficas')}<ul><li>FUNDACENTRO. Normas de Higiene Ocupacional – NHO-01, NHO-06, NHO-09 e NHO-10.</li><li>BRASIL. Normas Regulamentadoras NR-01, NR-09, NR-15 e NR-16 do Ministério do Trabalho e Emprego.</li><li>BRASIL. Instrução Normativa PRES/INSS nº 128/2022.</li><li>ACGIH. Threshold Limit Values (TLVs) and Biological Exposure Indices, edição vigente, quando aplicável (NR-09).</li></ul>
+      <div class="quebra"></div>${sec('Assinam o presente laudo')}${sig.map((p) => `<div class="ass"><div class="ass-gov"></div><div class="linha">${e(p.nome)}<br>${e(PROF[p.profissao])}<br>${registro(p)}</div></div>`).join('') || '<p><b>ATENÇÃO: nenhum médico do trabalho ou engenheiro de segurança do trabalho selecionado. O laudo não pode ser emitido assim.</b></p>'}
+      <p style="text-align:right;margin-top:10mm">${e(o.local)}, ${extenso(o.data)}.</p>`)}</body></html>`;
+    return html.replace('%%SUMARIO%%', `<div class="sum"><h2 class="s">SUMÁRIO</h2><ol>${titulos.map((t) => `<li>${e(t)}</li>`).join('')}</ol></div>`);
+  }
+
+  return { pgr, ltcat };
 })();
