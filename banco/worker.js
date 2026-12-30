@@ -49,6 +49,8 @@
 //   POST  /api/admin/duvidas/responder    {uid,resposta}
 // =====================================================================
 
+import { rotasEsocial } from './esocial.js';
+
 const ORIGENS = ['https://treinamentos.consegtreinar.com', 'https://validar.consegtreinar.com'];
 const TABELAS = ['organizacao', 'instrutores', 'empresas_clientes', 'cursos', 'curso_vigencias', 'modulos', 'videos',
   'modulo_videos', 'legislacao', 'curso_legislacao', 'alunos', 'usuarios', 'turmas', 'turma_instrutores', 'matriculas',
@@ -113,7 +115,7 @@ function cors(req) {
   const o = req.headers.get('Origin');
   return {
     'Access-Control-Allow-Origin': ORIGENS.includes(o) ? o : ORIGENS[0],
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Vary': 'Origin',
   };
@@ -789,6 +791,7 @@ export default {
         if (req.method === 'POST' && p === '/api/aluno/prova/enviar') return json(req, await enviarProva(env, s, corpo));
         return erro(req, 404, 'Rota não encontrada');
       }
+      if (p.startsWith('/api/esocial/')) return await rotasEsocial(req, env, url, { json, erro, todos, um, exec, cifrar, decifrar, hmac, iguais, auditar });
       if (p.startsWith('/api/admin/')) {
         const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
         if (!env.TOKEN_ADMIN || !(await iguais(tok, env.TOKEN_ADMIN))) return erro(req, 401, 'Não autorizado');

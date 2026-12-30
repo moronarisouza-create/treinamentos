@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>eSocial SST · CONSEG Treinar</title>
+<link rel="icon" href="foto.jpg">
+<style>
+  :root { --esc:#0B4D2C; --verde:#1E9E4A; --claro:#E8F5EC; --tinta:#1F2937; --cinza:#6B7280; --linha:#E5E7EB; --fundo:#F4F6F5; --ouro:#C9A227; --alerta:#B54708; --alerta-c:#FFFAEB; --erro:#B42318; --erro-c:#FEF3F2; --azul:#175CD3; --azul-c:#EFF8FF; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Poppins, system-ui, sans-serif; color:var(--tinta); background:var(--fundo); line-height:1.5; font-size:14px; }
+  a { color:var(--verde); }
+  .topo { position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid var(--linha); }
+  .topo-in { max-width:1240px; margin:0 auto; display:flex; align-items:center; gap:12px; padding:10px 18px; flex-wrap:wrap; }
+  .topo img { width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid var(--claro); }
+  .marca b { display:block; font-size:15px; color:var(--esc); letter-spacing:.04em; }
+  .marca span { font-size:11px; color:var(--cinza); letter-spacing:.12em; text-transform:uppercase; }
+  .topo .dir { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--claro); color:var(--esc); white-space:nowrap; }
+  .pill.am { background:var(--alerta-c); color:var(--alerta); }
+  .pill.vm { background:var(--erro-c); color:var(--erro); }
+  .pill.az { background:var(--azul-c); color:var(--azul); }
+  .pill.cz { background:#F2F4F7; color:#344054; }
+  nav.abas { max-width:1240px; margin:0 auto; display:flex; gap:4px; padding:0 18px 8px; flex-wrap:wrap; }
+  nav.abas button { background:none; border:0; font:inherit; font-weight:500; padding:7px 14px; border-radius:999px; cursor:pointer; color:var(--tinta); }
+  nav.abas button.on, nav.abas button:hover { background:var(--claro); color:var(--esc); }
+  main { max-width:1240px; margin:18px auto 60px; padding:0 18px; }
+  .caixa { background:#fff; border-radius:16px; padding:20px; box-shadow:0 8px 24px rgba(11,77,44,.07); margin-bottom:18px; }
+  .caixa h2 { margin:0 0 12px; font-size:18px; color:var(--esc); }
+  .caixa h3 { margin:16px 0 8px; font-size:15px; color:var(--esc); }
+  .grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px 14px; }
+  label { display:block; font-size:12px; color:var(--cinza); font-weight:500; margin-bottom:3px; }
+  input, select, textarea { width:100%; font:inherit; font-size:14px; padding:8px 10px; border:1px solid #D0D5DD; border-radius:10px; background:#fff; color:var(--tinta); }
+  textarea { min-height:64px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--claro); border-color:var(--verde); }
+  .bt { display:inline-flex; align-items:center; gap:6px; border:0; border-radius:10px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; background:var(--verde); color:#fff; }
+  .bt:hover { background:var(--esc); }
+  .bt.sec { background:#fff; color:var(--esc); border:1px solid #D0D5DD; }
+  .bt.sec:hover { background:var(--claro); }
+  .bt.peq { padding:5px 10px; font-size:12.5px; border-radius:8px; }
+  .bt.vm { background:var(--erro); } .bt.vm:hover { background:#912018; }
+  .bt:disabled { opacity:.5; cursor:not-allowed; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--cinza); padding:8px; border-bottom:1px solid var(--linha); }
+  td { padding:8px; border-bottom:1px solid var(--linha); vertical-align:top; }
+  tr:hover td { background:#FAFBFA; }
+  .msg { margin-top:12px; padding:10px 14px; border-radius:10px; font-size:13.5px; display:none; white-space:pre-line; }
+  .msg.ok { display:block; background:var(--claro); color:var(--esc); }
+  .msg.er { display:block; background:var(--erro-c); color:var(--erro); }
+  .msg.av { display:block; background:var(--alerta-c); color:#7A2E0E; }
+  .msg.in { display:block; background:var(--azul-c); color:#1849A9; }
+  .linha-item { display:grid; gap:8px; align-items:end; padding:10px; border:1px solid var(--linha); border-radius:12px; margin-bottom:8px; background:#FCFDFC; }
+  .ex-l { grid-template-columns:120px 150px 150px 150px 1fr 36px; }
+  .ag-l { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+  .x { background:none; border:0; color:var(--erro); font-size:20px; cursor:pointer; padding:4px; }
+  .nota { color:var(--cinza); font-size:12.5px; }
+  .cheques label { display:flex; gap:8px; align-items:center; color:var(--tinta); font-size:13.5px; margin:4px 0; }
+  .cheques input { width:auto; }
+  .ocultar { display:none !important; }
+  .login { max-width:420px; margin:80px auto; }
+  .resumo { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .resumo div { background:#fff; border-radius:14px; padding:14px; box-shadow:0 6px 18px rgba(11,77,44,.06); }
+  .resumo b { display:block; font-size:24px; color:var(--esc); }
+  .resumo span { font-size:12px; color:var(--cinza); }
+  dialog { border:0; border-radius:16px; padding:0; width:min(900px,94vw); box-shadow:0 30px 80px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(15,23,20,.45); }
+  .dlg-c { padding:20px; max-height:80vh; overflow:auto; }
+  pre { background:#0F1714; color:#D1FADF; padding:12px; border-radius:10px; overflow:auto; font-size:11.5px; max-height:300px; white-space:pre-wrap; word-break:break-all; }
+  .ocs li { margin-bottom:6px; }
+  @media (max-width:760px) { .ex-l { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <img src="foto.jpg" alt="">
+    <div class="marca"><b>CONSEG TREINAR</b><span>eSocial · Saúde e Segurança do Trabalho</span></div>
+    <div class="dir" id="topo-dir"></div>
+  </div>
+  <nav class="abas ocultar" id="abas">
+    <button data-aba="painel" class="on">Painel</button>
+    <button data-aba="trab">Trabalhadores</button>
+    <button data-aba="s2220">Novo S-2220</button>
+    <button data-aba="s2240">Novo S-2240</button>
+    <button data-aba="eventos">Eventos</button>
+    <button data-aba="lotes">Lotes</button>
+    <button data-aba="cad">Cadastros</button>
+    <button data-aba="cert">Certificado e ambiente</button>
+  </nav>
+</header>
+<main id="app"></main>
+
+<dialog id="dlg"><div class="dlg-c" id="dlg-c"></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+'use strict';
+const API = 'https://conseg-api.adm-009.workers.dev';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dig = (s) => String(s || '').replace(/\D/g, '');
+const br = (d) => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+const brHora = (d) => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+const cpfFmt = (c) => dig(c).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+const cnpjFmt = (c) => String(c).replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+function cpfOk(c) { const d = dig(c); if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  for (const n of [9, 10]) { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); if ((s * 10) % 11 % 10 !== +d[n]) return false; } return true; }
+const ls = { get(k, p) { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch (e) { return p; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+let ADM = (() => { try { return sessionStorage.getItem('conseg-adm') || ''; } catch (e) { return ''; } })();
+let EST = null, EMPRESAS = [], EMP = ls.get('esoc-emp', null), TRABS = [], MEDICOS = [], RESPS = [], AMBS = [], ABA = 'painel';
+let EDITANDO = null; // {id, tipo} quando corrige um rascunho; {retif: recibo} quando retifica
+
+async function api(path, corpo, metodo) {
+  const r = await fetch(API + path, { method: metodo || (corpo === undefined ? 'GET' : 'POST'),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ADM }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({ erro: 'Resposta inválida do servidor' }));
+  if (r.status === 401) { ADM = ''; try { sessionStorage.removeItem('conseg-adm'); } catch (e) {} telaLogin('Sessão encerrada. Entre novamente.'); throw new Error('Não autorizado'); }
+  if (!r.ok) throw new Error(d.erro || 'Erro ' + r.status);
+  return d;
+}
+const msg = (sel, t, tipo = 'ok') => { const m = $(sel); if (!m) return; m.className = 'msg ' + tipo; m.textContent = t; };
+const ocupado = async (bt, fn) => { const t = bt.textContent; bt.disabled = true; bt.textContent = 'Aguarde…'; try { return await fn(); } finally { bt.disabled = false; bt.textContent = t; } };
+
+/* ---------------- códigos favoritos (Tabelas 24 e 27) ---------------- */
+const FAV27_PADRAO = [{ c: '0295', d: 'Avaliação clínica (confira na Tabela 27)' }];
+const FAV24_PADRAO = [{ c: '09.01.001', d: 'Ausência de agente nocivo ou de atividades previstas no Anexo IV do Decreto 3.048/1999' }, { c: '02.01.001', d: 'Ruído' }];
+const fav = (t) => ls.get('esoc-fav' + t, t === 27 ? FAV27_PADRAO : FAV24_PADRAO);
+const salvarFav = (t, c, d) => { if (!c) return; const l = fav(t).filter((x) => x.c !== c); l.unshift({ c, d: d || '' }); ls.set('esoc-fav' + t, l.slice(0, 80)); };
+const datalists = () => `<datalist id="dl27">${fav(27).map((x) => `<option value="${esc(x.c)}">${esc(x.d)}</option>`).join('')}</datalist>
+  <datalist id="dl24">${fav(24).map((x) => `<option value="${esc(x.c)}">${esc(x.d)}</option>`).join('')}</datalist>`;
+
+/* ---------------- login ---------------- */
+function telaLogin(aviso) {
+  $('#abas').classList.add('ocultar'); $('#topo-dir').innerHTML = '';
+  $('#app').innerHTML = `<div class="caixa login"><h2>Entrar no eSocial SST</h2>
+    <p class="nota">Use a mesma chave de administração da área do instrutor.</p>
+    <form id="f-login"><label for="l-t">Chave de administração</label><input id="l-t" type="password" autocomplete="off" required>
+    <div class="acoes"><button class="bt">Entrar</button></div><div class="msg" id="l-m"></div></form></div>`;
+  if (aviso) msg('#l-m', aviso, 'av');
+  $('#f-login').onsubmit = async (e) => { e.preventDefault(); ADM = $('#l-t').value.trim();
+    try { await iniciar(); try { sessionStorage.setItem('conseg-adm', ADM); } catch (x) {} } catch (x) { msg('#l-m', x.message, 'er'); } };
+}
+
+async function iniciar() {
+  EST = await api('/api/esocial/estado');
+  EMPRESAS = await api('/api/esocial/empresas');
+  if (!EMPRESAS.find((e) => e.id === EMP)) EMP = EMPRESAS[0]?.id || null;
+  [MEDICOS, RESPS] = await Promise.all([api('/api/esocial/medicos'), api('/api/esocial/responsaveis')]);
+  await carregarEmpresa();
+  $('#abas').classList.remove('ocultar');
+  topo(); abrir(ABA);
+}
+async function carregarEmpresa() {
+  ls.set('esoc-emp', EMP);
+  if (!EMP) { TRABS = []; AMBS = []; return; }
+  [TRABS, AMBS] = await Promise.all([api('/api/esocial/trabalhadores?empresa=' + EMP), api('/api/esocial/ambientes?empresa=' + EMP)]);
+}
+function topo() {
+  const amb = EST.ambiente === 1 ? '<span class="pill vm">PRODUÇÃO</span>' : '<span class="pill az">Produção restrita (testes)</span>';
+  const c = EST.certificado;
+  const venc = c?.validade ? Math.floor((new Date(c.validade) - Date.now()) / 864e5) : null;
+  const cert = !c ? '<span class="pill vm">Sem certificado</span>' : venc < 0 ? '<span class="pill vm">Certificado vencido</span>'
+    : venc < 30 ? `<span class="pill am">Certificado vence em ${venc} dias</span>` : `<span class="pill">Certificado até ${br(c.validade)}</span>`;
+  $('#topo-dir').innerHTML = `${amb} ${cert}
+    <select id="sel-emp" style="width:auto;max-width:320px">${EMPRESAS.length ? '' : '<option value="">Cadastre uma empresa</option>'}
+      ${EMPRESAS.filter((e) => e.ativo).map((e) => `<option value="${e.id}" ${e.id === EMP ? 'selected' : ''}>${esc(e.razao)}</option>`).join('')}</select>
+    <button class="bt sec peq" id="sair">Sair</button>`;
+  $('#sel-emp').onchange = async (e) => { EMP = +e.target.value || null; EDITANDO = null; await carregarEmpresa(); abrir(ABA); };
+  $('#sair').onclick = () => { ADM = ''; try { sessionStorage.removeItem('conseg-adm'); } catch (e) {} telaLogin(); };
+}
+$('#abas').onclick = (e) => { const b = e.target.closest('button[data-aba]'); if (b) { if (b.dataset.aba.startsWith('s22')) EDITANDO = null; abrir(b.dataset.aba); } };
+function abrir(aba) {
+  ABA = aba; $$('#abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === aba));
+  const precisaEmp = ['trab', 's2220', 's2240', 'eventos', 'lotes'].includes(aba);
+  if (precisaEmp && !EMP) { $('#app').innerHTML = `<div class="caixa"><h2>Nenhuma empresa cadastrada</h2><p>Cadastre a primeira empresa cliente em <b>Cadastros</b>.</p></div>`; return; }
+  ({ painel: telaPainel, trab: telaTrab, s2220: telaS2220, s2240: telaS2240, eventos: telaEventos, lotes: telaLotes, cad: telaCad, cert: telaCert })[aba]();
+  window.scrollTo(0, 0);
+}
+const empAtual = () => EMPRESAS.find((e) => e.id === EMP);
+const SIT = { rascunho: ['cz', 'Rascunho'], pendente: ['am', 'Falta informação'], pronto: ['az', 'Pronto para envio'], enviando: ['az', 'Enviando'],
+  enviado: ['az', 'Enviado · aguardando'], aceito: ['', 'Aceito'], rejeitado: ['vm', 'Rejeitado'], excluido: ['cz', 'Excluído'] };
+const sit = (s) => `<span class="pill ${SIT[s]?.[0] ?? 'cz'}">${SIT[s]?.[1] ?? esc(s)}</span>`;
+
+/* ---------------- painel ---------------- */
+async function telaPainel() {
+  EST = await api('/api/esocial/estado'); topo();
+  const t = EST.totais || {};
+  const alertas = [];
+  if (!EST.certificado) alertas.push('Carregue o certificado A1 da CONSEG em <b>Certificado e ambiente</b>.');
+  if (!EST.conexao_mtls) alertas.push('A conexão segura com o eSocial (certificado vinculado ao servidor) ainda não está ativa. Os eventos podem ser cadastrados e conferidos, mas a transmissão só funciona depois do vínculo.');
+  $('#app').innerHTML = `<div class="resumo">
+      <div><b>${t.empresas ?? 0}</b><span>empresas</span></div><div><b>${t.trabalhadores ?? 0}</b><span>trabalhadores</span></div>
+      <div><b>${t.a_enviar ?? 0}</b><span>eventos a enviar</span></div><div><b>${t.aguardando ?? 0}</b><span>aguardando retorno</span></div>
+      <div><b>${t.aceitos ?? 0}</b><span>aceitos pelo eSocial</span></div></div>
+    ${alertas.map((a) => `<div class="msg av" style="display:block">${a}</div>`).join('')}
+    <div class="caixa" style="margin-top:18px"><h2>Como usar</h2><ol>
+      <li>Em <b>Cadastros</b>, inclua a empresa cliente (com a procuração eletrônica para o CNPJ da CONSEG), os médicos, os responsáveis pelos registros ambientais e os setores.</li>
+      <li>Em <b>Trabalhadores</b>, importe a planilha (nome, CPF, matrícula do S-2200) ou cadastre um a um.</li>
+      <li>Lance os ASOs em <b>Novo S-2220</b> (pode ler o PDF do ASO) e as condições ambientais em <b>Novo S-2240</b>.</li>
+      <li>Em <b>Eventos</b>, selecione os prontos e clique em <b>Assinar e enviar</b>. Depois de alguns minutos, consulte o retorno em <b>Lotes</b>.</li>
+      <li>Teste primeiro em <b>produção restrita</b>. Só mude para produção quando os testes forem aceitos.</li></ol></div>`;
+}
+
+/* ---------------- trabalhadores ---------------- */
+function telaTrab() {
+  $('#app').innerHTML = `<div class="caixa"><h2>Trabalhadores · ${esc(empAtual()?.razao)}</h2>
+    <form id="f-t" class="grade">
+      <div style="grid-column:span 2"><label>Nome</label><input id="t-nome" required></div>
+      <div><label>CPF</label><input id="t-cpf" required inputmode="numeric"></div>
+      <div><label>Matrícula (a mesma do S-2200)</label><input id="t-mat"></div>
+      <div><label>Categoria (só sem matrícula / TSVE)</label><input id="t-cat" placeholder="ex.: 701" maxlength="3"></div>
+      <div style="align-self:end"><button class="bt">Salvar</button></div></form>
+    <div class="msg" id="t-m"></div>
+    <h3>Importar planilha</h3>
+    <p class="nota">Arquivo .xlsx ou .csv com colunas <b>nome</b>, <b>cpf</b>, <b>matricula</b> e, se não houver matrícula, <b>categoria</b>. A primeira linha deve ter os títulos.</p>
+    <input type="file" id="t-arq" accept=".xlsx,.xls,.csv" style="max-width:360px"><div class="msg" id="t-im"></div></div>
+    <div class="caixa"><h2>${TRABS.length} trabalhador(es)</h2><input id="t-busca" placeholder="Buscar por nome, CPF ou matrícula" style="max-width:360px;margin-bottom:10px">
+    <table><thead><tr><th>Nome</th><th>CPF</th><th>Matrícula / categoria</th><th></th></tr></thead><tbody id="t-lista"></tbody></table></div>`;
+  const lista = () => { const q = $('#t-busca').value.toLowerCase(); $('#t-lista').innerHTML = TRABS.filter((t) => !q || (t.nome + t.cpf + (t.matricula || '')).toLowerCase().includes(q.replace(/[.\-]/g, '')) || t.nome.toLowerCase().includes(q))
+    .map((t) => `<tr><td>${esc(t.nome)}</td><td>${cpfFmt(t.cpf)}</td><td>${esc(t.matricula || 'categoria ' + (t.cod_categ || ''))}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="bt sec peq" data-ed="${t.id}">Editar</button> <button class="bt sec peq" data-aso="${t.id}">ASO</button> <button class="bt sec peq" data-amb="${t.id}">S-2240</button></td></tr>`).join('') || '<tr><td colspan="4" class="nota">Nenhum trabalhador.</td></tr>'; };
+  lista(); $('#t-busca').oninput = lista;
+  let edId = null;
+  $('#t-lista').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ed) { const t = TRABS.find((x) => x.id === +b.dataset.ed); edId = t.id; $('#t-nome').value = t.nome; $('#t-cpf').value = cpfFmt(t.cpf); $('#t-mat').value = t.matricula || ''; $('#t-cat').value = t.cod_categ || ''; window.scrollTo(0, 0); }
+    if (b.dataset.aso) { EDITANDO = { pre: +b.dataset.aso }; abrir('s2220'); }
+    if (b.dataset.amb) { EDITANDO = { pre: +b.dataset.amb }; abrir('s2240'); } };
+  $('#f-t').onsubmit = async (e) => { e.preventDefault();
+    try { const r = await api('/api/esocial/trabalhadores', { id: edId, empresa_id: EMP, nome: $('#t-nome').value, cpf: $('#t-cpf').value, matricula: $('#t-mat').value, cod_categ: $('#t-cat').value });
+      msg('#t-m', r.atualizado ? 'Trabalhador já existia; dados atualizados.' : 'Trabalhador salvo.'); edId = null; e.target.reset(); await carregarEmpresa(); telaTrab(); msg('#t-m', 'Trabalhador salvo.'); }
+    catch (x) { msg('#t-m', x.message, 'er'); } };
+  $('#t-arq').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: false });
+      const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      const norm = (o) => { const m = {}; for (const k in o) m[k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '')] = String(o[k]).trim(); return m; };
+      const dados = linhas.map(norm).map((m) => ({ nome: m.nome || m.nomecompleto || m.trabalhador || m.colaborador, cpf: m.cpf, matricula: m.matricula || m.matriculaesocial || '', cod_categ: m.categoria || m.codcateg || '' }))
+        .filter((x) => x.nome || x.cpf);
+      if (!dados.length) throw new Error('Não encontrei as colunas nome e cpf na primeira aba.');
+      if (!confirm(`Importar ${dados.length} trabalhador(es) para ${empAtual().razao}?`)) return;
+      msg('#t-im', 'Importando…', 'in');
+      const r = await api('/api/esocial/trabalhadores/lote', { empresa_id: EMP, linhas: dados });
+      const erros = r.filter((x) => x.erro);
+      await carregarEmpresa(); telaTrab();
+      msg('#t-im', `${r.length - erros.length} importado(s).` + (erros.length ? `\n${erros.length} com problema:\n` + erros.map((x) => `• ${x.nome || ''} ${x.cpf || ''}: ${x.erro}`).join('\n') : ''), erros.length ? 'av' : 'ok');
+    } catch (x) { msg('#t-im', x.message, 'er'); } };
+}
+
+/* ---------------- leitura de ASO em PDF ---------------- */
+async function textoPdf(arq) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: await arq.arrayBuffer() }).promise;
+  let t = '';
+  for (let i = 1; i <= Math.min(pdf.numPages, 4); i++) { const p = await pdf.getPage(i); const c = await p.getTextContent(); t += c.items.map((x) => x.str).join(' ') + '\n'; }
+  return t.replace(/\s+/g, ' ');
+}
+function lerAso(t) {
+  const sem = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const r = { achados: [] };
+  for (const m of t.matchAll(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g)) { const c = dig(m[0]); const tr = TRABS.find((x) => x.cpf === c); if (tr) { r.trab = tr.id; r.achados.push('trabalhador pelo CPF'); break; } }
+  if (!r.trab) { const tr = TRABS.find((x) => sem.includes(x.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())); if (tr) { r.trab = tr.id; r.achados.push('trabalhador pelo nome'); } }
+  const tipos = [[/demissional/, '9'], [/retorno ao trabalho|retorno/, '2'], [/mudanca de (funcao|risco)|mudanca/, '3'], [/periodico/, '1'], [/admissional/, '0'], [/monitoracao pontual/, '4']];
+  const marcado = (re) => new RegExp('\\(\\s*x\\s*\\)\\s*(' + re.source + ')|\\[\\s*x\\s*\\]\\s*(' + re.source + ')|x\\s+(' + re.source + ')').test(sem);
+  const tp = tipos.find(([re]) => marcado(re)) || tipos.find(([re]) => re.test(sem));
+  if (tp) { r.tipo = tp[1]; r.achados.push('tipo de exame'); }
+  if (/\binapto\b/.test(sem) && !/\bapto\b(?!.*inapto)/.test(sem.replace(/inapto/g, ''))) r.res = '2'; else if (/\bapto\b/.test(sem)) r.res = '1';
+  if (/\(\s*x\s*\)\s*inapto|\[\s*x\s*\]\s*inapto|x\s+inapto/.test(sem)) r.res = '2';
+  if (/\(\s*x\s*\)\s*apto|\[\s*x\s*\]\s*apto|x\s+apto\b/.test(sem)) r.res = '1';
+  if (r.res) r.achados.push('resultado');
+  const datas = [...t.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)].map((m) => `${m[3]}-${m[2]}-${m[1]}`).filter((d) => d <= hoje() && d >= '2020-01-01');
+  if (datas.length) { r.data = datas.sort().pop(); r.achados.push('data (a mais recente do documento)'); }
+  const crm = [...t.matchAll(/CRM\s*[-/:]?\s*([A-Z]{2})?\s*[-/:]?\s*(\d{3,7})\s*[-/]?\s*([A-Z]{2})?/gi)];
+  for (const m of crm) { const n = m[2].replace(/^0+/, ''); const md = MEDICOS.find((x) => x.crm.replace(/^0+/, '') === n); if (md) { r.medico = md.id; r.achados.push('médico pelo CRM ' + n); break; } }
+  if (!r.medico && crm[0]) { r.crm = crm[0][2]; r.ufcrm = (crm[0][1] || crm[0][3] || '').toUpperCase(); r.achados.push('CRM ' + r.crm + ' (médico não cadastrado)'); }
+  const nomesEx = ['audiometria', 'acuidade visual', 'espirometria', 'hemograma', 'glicemia', 'raio', 'eletrocardiograma', 'eletroencefalograma', 'avaliacao psicossocial', 'gama gt', 'tgo', 'tgp', 'creatinina', 'colesterol', 'toxicologico', 'urina', 'parasitologico', 'ac. hipurico', 'acido hipurico', 'chumbo', 'tonometria'];
+  r.exames = nomesEx.filter((n) => sem.includes(n));
+  return r;
+}
+
+/* ---------------- S-2220 ---------------- */
+const optTrab = (sel) => `<option value="">Selecione…</option>` + TRABS.filter((t) => t.ativo).map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.nome)} · ${cpfFmt(t.cpf)}</option>`).join('');
+const optMed = (sel) => `<option value="">Selecione…</option>` + MEDICOS.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.nome)} · CRM ${esc(m.crm)}/${esc(m.uf)}</option>`).join('');
+const linhaExame = (x = {}) => `<div class="linha-item ex-l">
+  <div><label>Código (Tab. 27)</label><input class="ex-c" list="dl27" value="${esc(x.procRealizado || '')}" maxlength="4" inputmode="numeric" required></div>
+  <div><label>Data do exame</label><input class="ex-d" type="date" value="${esc(x.dtExm || '')}" required></div>
+  <div><label>Ordem</label><select class="ex-o"><option value="1" ${x.ordExame == 2 ? '' : 'selected'}>Referencial</option><option value="2" ${x.ordExame == 2 ? 'selected' : ''}>Sequencial</option></select></div>
+  <div><label>Resultado (opcional)</label><select class="ex-r"><option value="">—</option>${[['1', 'Normal'], ['2', 'Alterado'], ['3', 'Estável'], ['4', 'Agravamento']].map(([v, l]) => `<option value="${v}" ${x.indResult == v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div><label>Observação (opcional)</label><input class="ex-ob" value="${esc(x.obsProc || '')}" maxlength="999"></div>
+  <button type="button" class="x" title="Remover">×</button></div>`;
+
+async function carregarEdicao(tipo) {
+  if (!EDITANDO?.id) return null;
+  const ev = await api('/api/esocial/eventos/' + EDITANDO.id);
+  if (ev.tipo !== tipo) return null;
+  return ev;
+}
+async function telaS2220() {
+  const ev = await carregarEdicao('S-2220');
+  const d = ev?.dados || EDITANDO?.dados || {};
+  const trabSel = ev?.trabalhador_id || EDITANDO?.pre || EDITANDO?.trab;
+  const ultimoResp = ls.get('esoc-resp-pcmso-' + EMP, null);
+  const rm = d.respMonit || ultimoResp || {};
+  const titulo = ev ? `Corrigir S-2220 nº ${ev.id}` : d.nrReciboRetif ? `Retificar S-2220 (recibo ${esc(d.nrReciboRetif)})` : 'Novo S-2220 · Monitoramento da saúde (ASO)';
+  $('#app').innerHTML = `${datalists()}<div class="caixa"><h2>${titulo}</h2>
+    <div class="msg in" style="display:block">Pode começar lendo o PDF do ASO: o sistema tenta preencher trabalhador, tipo, resultado, data e médico. <b>Confira tudo antes de salvar.</b> ASO escaneado como imagem não tem texto para ler.</div>
+    <div class="acoes" style="margin-top:8px"><input type="file" id="a-pdf" accept="application/pdf" style="max-width:340px"></div><div class="msg" id="a-pm"></div>
+    <form id="f-a">
+    <h3>Trabalhador e exame</h3><div class="grade">
+      <div style="grid-column:span 2"><label>Trabalhador</label><select id="a-t" required>${optTrab(trabSel)}</select></div>
+      <div><label>Tipo de exame</label><select id="a-tp" required><option value="">Selecione…</option>${[['0', 'Admissional'], ['1', 'Periódico'], ['2', 'Retorno ao trabalho'], ['3', 'Mudança de risco ocupacional'], ['4', 'Monitoração pontual'], ['9', 'Demissional']].map(([v, l]) => `<option value="${v}" ${d.tpExameOcup == v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label>Data do ASO</label><input id="a-dt" type="date" max="${hoje()}" value="${esc(d.dtAso || '')}" required></div>
+      <div><label>Resultado</label><select id="a-res" required><option value="">Selecione…</option><option value="1" ${d.resAso == 1 ? 'selected' : ''}>Apto</option><option value="2" ${d.resAso == 2 ? 'selected' : ''}>Inapto</option></select></div></div>
+    <h3>Exames realizados</h3><p class="nota">O exame clínico é obrigatório. Códigos da Tabela 27 do eSocial; os que você usar ficam salvos como sugestão.</p>
+    <div id="a-ex">${(d.exames?.length ? d.exames : [{ procRealizado: '0295', ordExame: '1', dtExm: d.dtAso || '' }]).map(linhaExame).join('')}</div>
+    <div id="a-exn" class="nota"></div>
+    <button type="button" class="bt sec peq" id="a-add">+ Exame</button>
+    <h3>Médico emitente do ASO</h3><div class="grade">
+      <div style="grid-column:span 2"><label>Médico cadastrado</label><select id="a-med">${optMed(MEDICOS.find((m) => m.crm === dig(d.medico?.crm) && m.uf === d.medico?.uf)?.id)}</select></div>
+      <div style="grid-column:span 2"><label>ou nome</label><input id="a-mn" value="${esc(d.medico?.nome || '')}"></div>
+      <div><label>CRM</label><input id="a-mc" value="${esc(d.medico?.crm || '')}"></div><div><label>UF</label><input id="a-mu" maxlength="2" value="${esc(d.medico?.uf || '')}"></div></div>
+    <h3>Médico responsável pelo PCMSO</h3><div class="grade">
+      <div style="grid-column:span 2"><label>Médico cadastrado</label><select id="a-rmed">${optMed(MEDICOS.find((m) => m.crm === dig(rm.crm) && m.uf === rm.uf)?.id)}</select></div>
+      <div style="grid-column:span 2"><label>ou nome</label><input id="a-rn" value="${esc(rm.nome || '')}"></div>
+      <div><label>CPF (opcional)</label><input id="a-rcpf" value="${esc(rm.cpf ? cpfFmt(rm.cpf) : '')}"></div>
+      <div><label>CRM</label><input id="a-rc" value="${esc(rm.crm || '')}"></div><div><label>UF</label><input id="a-ru" maxlength="2" value="${esc(rm.uf || '')}"></div></div>
+    <div class="acoes"><button class="bt">${ev ? 'Salvar correção' : 'Salvar evento'}</button><button type="button" class="bt sec" id="a-cancel">Cancelar</button></div>
+    <div class="msg" id="a-m"></div></form></div>`;
+  const medSel = (selId, n, c, u, cpf) => { $(selId).onchange = (e) => { const m = MEDICOS.find((x) => x.id === +e.target.value); if (!m) return; $(n).value = m.nome; $(c).value = m.crm; $(u).value = m.uf; if (cpf && m.cpf) $(cpf).value = cpfFmt(m.cpf); }; };
+  medSel('#a-med', '#a-mn', '#a-mc', '#a-mu'); medSel('#a-rmed', '#a-rn', '#a-rc', '#a-ru', '#a-rcpf');
+  $('#a-add').onclick = () => $('#a-ex').insertAdjacentHTML('beforeend', linhaExame({ dtExm: $('#a-dt').value }));
+  $('#a-ex').onclick = (e) => { if (e.target.classList.contains('x') && $$('#a-ex .linha-item').length > 1) e.target.closest('.linha-item').remove(); };
+  $('#a-dt').onchange = () => $$('#a-ex .ex-d').forEach((i) => { if (!i.value) i.value = $('#a-dt').value; });
+  $('#a-cancel').onclick = () => { EDITANDO = null; abrir('eventos'); };
+  $('#a-pdf').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+    try { msg('#a-pm', 'Lendo o PDF…', 'in'); const t = await textoPdf(f);
+      if (t.replace(/\s/g, '').length < 40) { msg('#a-pm', 'Este PDF não tem texto (é imagem escaneada). Preencha manualmente.', 'av'); return; }
+      const r = lerAso(t);
+      if (r.trab) $('#a-t').value = r.trab; if (r.tipo) $('#a-tp').value = r.tipo; if (r.res) $('#a-res').value = r.res;
+      if (r.data) { $('#a-dt').value = r.data; $$('#a-ex .ex-d').forEach((i) => { i.value = r.data; }); }
+      if (r.medico) { $('#a-med').value = r.medico; $('#a-med').dispatchEvent(new Event('change')); } else if (r.crm) { $('#a-mc').value = r.crm; $('#a-mu').value = r.ufcrm || ''; }
+      $('#a-exn').textContent = r.exames.length ? 'Exames citados no ASO (informe os códigos): ' + r.exames.join(', ') : '';
+      msg('#a-pm', r.achados.length ? 'Preenchido a partir do PDF: ' + r.achados.join(', ') + '.\nConfira cada campo, principalmente a data do ASO e os exames complementares.' : 'Não consegui identificar os dados neste PDF. Preencha manualmente.', r.achados.length ? 'ok' : 'av');
+    } catch (x) { msg('#a-pm', 'Não foi possível ler o PDF: ' + x.message, 'er'); } };
+  $('#f-a').onsubmit = async (e) => { e.preventDefault();
+    const dados = { tpExameOcup: $('#a-tp').value, dtAso: $('#a-dt').value, resAso: $('#a-res').value,
+      exames: $$('#a-ex .linha-item').map((l) => ({ procRealizado: $('.ex-c', l).value.trim(), dtExm: $('.ex-d', l).value, ordExame: $('.ex-o', l).value, indResult: $('.ex-r', l).value, obsProc: $('.ex-ob', l).value.trim() })),
+      medico: { nome: $('#a-mn').value.trim(), crm: dig($('#a-mc').value), uf: $('#a-mu').value.trim().toUpperCase() },
+      respMonit: { nome: $('#a-rn').value.trim(), cpf: dig($('#a-rcpf').value), crm: dig($('#a-rc').value), uf: $('#a-ru').value.trim().toUpperCase() } };
+    if (d.nrReciboRetif) dados.nrReciboRetif = d.nrReciboRetif;
+    try {
+      const r = ev ? await api('/api/esocial/eventos/' + ev.id, { dados }) : await api('/api/esocial/eventos', { tipo: 'S-2220', empresa_id: EMP, trabalhador_id: +$('#a-t').value, dados });
+      dados.exames.forEach((x) => salvarFav(27, x.procRealizado, fav(27).find((f) => f.c === x.procRealizado)?.d));
+      ls.set('esoc-resp-pcmso-' + EMP, dados.respMonit);
+      if (r.problemas?.length) { msg('#a-m', 'Evento salvo, mas falta corrigir antes do envio:\n• ' + r.problemas.join('\n• '), 'av'); EDITANDO = { id: r.id }; return; }
+      EDITANDO = null; const t = $('#a-t').value;
+      telaS2220().then(() => { msg('#a-m', `Evento salvo e pronto para envio (nº ${r.id}). Pode lançar o próximo ASO.`); $('#a-rn').value = dados.respMonit.nome; });
+    } catch (x) { msg('#a-m', x.message, 'er'); } };
+}
+
+/* ---------------- S-2240 ---------------- */
+const linhaAgente = (g = {}) => `<div class="linha-item ag-l">
+  <div><label>Código (Tab. 24)</label><input class="g-c" list="dl24" value="${esc(g.codAgNoc || '')}" placeholder="00.00.000" required></div>
+  <div style="grid-column:span 2"><label>Descrição (obrigatória em alguns códigos genéricos)</label><input class="g-d" value="${esc(g.dscAgNoc || '')}"></div>
+  <div class="g-oc"><label>Avaliação</label><select class="g-tp"><option value="2" ${g.tpAval == 1 ? '' : 'selected'}>Qualitativa</option><option value="1" ${g.tpAval == 1 ? 'selected' : ''}>Quantitativa</option></select></div>
+  <div class="g-oc g-q"><label>Intensidade / concentração</label><input class="g-i" value="${esc(g.intConc || '')}" inputmode="decimal"></div>
+  <div class="g-oc g-q"><label>Limite de tolerância</label><input class="g-l" value="${esc(g.limTol || '')}" inputmode="decimal"></div>
+  <div class="g-oc g-q"><label>Unidade</label><select class="g-u"><option value="">—</option>${[['1', 'dose diária de ruído'], ['2', 'dB (linear)'], ['3', 'dB(C)'], ['4', 'dB(A)'], ['5', 'm/s²'], ['6', 'm/s^1,75'], ['7', 'ppm'], ['8', 'mg/m³']].map(([v, l]) => `<option value="${v}" ${g.unMed == v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div class="g-oc g-q"><label>Técnica de medição</label><input class="g-t" value="${esc(g.tecMedicao || '')}" placeholder="ex.: NHO 01"></div>
+  <div class="g-oc"><label>EPC</label><select class="g-epc"><option value="0" ${g.utilizEPC == 0 ? 'selected' : ''}>Não se aplica</option><option value="1" ${g.utilizEPC == 1 || g.utilizEPC === undefined ? 'selected' : ''}>Não implementa</option><option value="2" ${g.utilizEPC == 2 ? 'selected' : ''}>Implementa</option></select></div>
+  <div class="g-oc g-epcs"><label>EPC eficaz?</label><select class="g-epce"><option value="S" ${g.eficEpc === 'N' ? '' : 'selected'}>Sim</option><option value="N" ${g.eficEpc === 'N' ? 'selected' : ''}>Não</option></select></div>
+  <div class="g-oc"><label>EPI</label><select class="g-epi"><option value="0" ${g.utilizEPI == 0 ? 'selected' : ''}>Não se aplica</option><option value="1" ${g.utilizEPI == 1 || g.utilizEPI === undefined ? 'selected' : ''}>Não utilizado</option><option value="2" ${g.utilizEPI == 2 ? 'selected' : ''}>Utilizado</option></select></div>
+  <div class="g-oc g-epis"><label>EPI eficaz?</label><select class="g-epie"><option value="S" ${g.eficEpi === 'N' ? '' : 'selected'}>Sim</option><option value="N" ${g.eficEpi === 'N' ? 'selected' : ''}>Não</option></select></div>
+  <div class="g-oc g-epis" style="grid-column:span 2"><label>CA dos EPIs (separe por vírgula)</label><input class="g-ca" value="${esc((g.epis || []).map((x) => x.docAval).join(', '))}"></div>
+  <div class="g-oc g-epis" style="grid-column:1/-1"><label>Requisitos da NR-06 atendidos no uso dos EPIs</label><div class="cheques" style="display:flex;flex-wrap:wrap;gap:4px 18px">
+    ${[['medProtecao', 'Tentou-se primeiro medidas de proteção coletiva'], ['condFuncto', 'Condições de funcionamento observadas'], ['usoInint', 'Uso ininterrupto'], ['przValid', 'Prazo de validade do CA observado'], ['periodicTroca', 'Periodicidade de troca observada'], ['higienizacao', 'Higienização observada']]
+      .map(([k, l]) => `<label><input type="checkbox" class="g-${k}" ${g.epiCompl?.[k] === 'N' ? '' : 'checked'}> ${l}</label>`).join('')}</div></div>
+  <div class="g-oc"><label>Nº processo judicial (opcional)</label><input class="g-pj" value="${esc(g.nrProcJud || '')}"></div>
+  <button type="button" class="x" title="Remover" style="justify-self:end">×</button></div>`;
+function ajustarAgente(l) {
+  const aus = $('.g-c', l).value.trim() === '09.01.001';
+  $$('.g-oc', l).forEach((x) => x.classList.toggle('ocultar', aus));
+  if (aus) return;
+  const q = $('.g-tp', l).value === '1';
+  $$('.g-q', l).forEach((x) => x.classList.toggle('ocultar', !q));
+  $$('.g-epcs', l).forEach((x) => x.classList.toggle('ocultar', $('.g-epc', l).value !== '2'));
+  $$('.g-epis', l).forEach((x) => x.classList.toggle('ocultar', $('.g-epi', l).value !== '2'));
+}
+async function telaS2240() {
+  const ev = await carregarEdicao('S-2240');
+  const d = ev?.dados || EDITANDO?.dados || {};
+  const trabSel = ev?.trabalhador_id || EDITANDO?.pre || EDITANDO?.trab;
+  const ambSel = new Set((d.ambientes || []).map((a) => a.dscSetor + '|' + a.nrInsc));
+  const respSel = new Set((d.responsaveis || []).map((r) => dig(r.cpf)));
+  const titulo = ev ? `Corrigir S-2240 nº ${ev.id}` : d.nrReciboRetif ? `Retificar S-2240 (recibo ${esc(d.nrReciboRetif)})` : 'Novo S-2240 · Condições ambientais do trabalho';
+  $('#app').innerHTML = `${datalists()}<div class="caixa"><h2>${titulo}</h2>
+    ${!AMBS.length || !RESPS.length ? '<div class="msg av" style="display:block">Antes, cadastre em <b>Cadastros</b> os setores (ambientes) desta empresa e o responsável pelos registros ambientais.</div>' : ''}
+    <form id="f-r"><div class="grade">
+      <div style="grid-column:span 2"><label>Trabalhador</label><select id="r-t" required>${optTrab(trabSel)}</select></div>
+      <div><label>Início da condição</label><input id="r-ini" type="date" value="${esc(d.dtIniCondicao || '')}" required></div>
+      <div><label>Fim da condição (opcional)</label><input id="r-fim" type="date" value="${esc(d.dtFimCondicao || '')}"></div></div>
+    <h3>Ambiente(s) de trabalho</h3><div class="cheques" id="r-amb">${AMBS.map((a) => `<label><input type="checkbox" value="${a.id}" ${ambSel.has(a.dsc_setor + '|' + a.nr_insc) || (!ev && !d.ambientes && AMBS.length === 1) ? 'checked' : ''}> ${esc(a.dsc_setor)} · ${a.local_amb == 1 ? 'estabelecimento do empregador' : 'estabelecimento de terceiro'} · ${esc(cnpjFmt(a.nr_insc))}</label>`).join('') || '<span class="nota">Nenhum setor cadastrado.</span>'}</div>
+    <h3>Atividades desempenhadas</h3><textarea id="r-at" maxlength="999" required>${esc(d.dscAtivDes || '')}</textarea>
+    <h3>Fatores de risco</h3><p class="nota">Sem exposição a agente nocivo do Anexo IV, use <b>09.01.001</b> sozinho.</p>
+    <div id="r-ag">${(d.agentes?.length ? d.agentes : [{}]).map(linhaAgente).join('')}</div>
+    <button type="button" class="bt sec peq" id="r-add">+ Fator de risco</button>
+    <h3>Responsável(is) pelos registros ambientais</h3><div class="cheques" id="r-resp">${RESPS.map((r) => `<label><input type="checkbox" value="${r.id}" ${respSel.has(r.cpf) || (!ev && !d.responsaveis && RESPS.length === 1) ? 'checked' : ''}> ${esc(r.nome)} · ${r.ide_oc == 1 ? 'CRM' : r.ide_oc == 4 ? 'CREA' : esc(r.dsc_oc || 'outro')} ${esc(r.nr_oc)}${r.uf_oc ? '/' + esc(r.uf_oc) : ''}</label>`).join('') || '<span class="nota">Nenhum responsável cadastrado.</span>'}</div>
+    <h3>Observação (opcional)</h3><textarea id="r-obs" maxlength="999">${esc(d.obsCompl || '')}</textarea>
+    <div class="acoes"><button class="bt">${ev ? 'Salvar correção' : 'Salvar evento'}</button><button type="button" class="bt sec" id="r-copiar">Salvar e repetir para outro trabalhador</button><button type="button" class="bt sec" id="r-cancel">Cancelar</button></div>
+    <div class="msg" id="r-m"></div></form></div>`;
+  $$('#r-ag .linha-item').forEach(ajustarAgente);
+  $('#r-ag').oninput = $('#r-ag').onchange = (e) => { const l = e.target.closest('.linha-item'); if (l) ajustarAgente(l); };
+  $('#r-ag').onclick = (e) => { if (e.target.classList.contains('x') && $$('#r-ag .linha-item').length > 1) e.target.closest('.linha-item').remove(); };
+  $('#r-add').onclick = () => { $('#r-ag').insertAdjacentHTML('beforeend', linhaAgente()); ajustarAgente($('#r-ag').lastElementChild); };
+  $('#r-cancel').onclick = () => { EDITANDO = null; abrir('eventos'); };
+  const coletar = () => {
+    const ambientes = $$('#r-amb input:checked').map((i) => AMBS.find((a) => a.id === +i.value)).map((a) => ({ localAmb: String(a.local_amb), dscSetor: a.dsc_setor, tpInsc: String(a.tp_insc), nrInsc: a.nr_insc }));
+    const responsaveis = $$('#r-resp input:checked').map((i) => RESPS.find((r) => r.id === +i.value)).map((r) => ({ cpf: r.cpf, ideOC: String(r.ide_oc), dscOC: r.dsc_oc, nrOC: r.nr_oc, ufOC: r.uf_oc }));
+    const agentes = $$('#r-ag .linha-item').map((l) => { const c = $('.g-c', l).value.trim();
+      if (c === '09.01.001') return { codAgNoc: c };
+      const g = { codAgNoc: c, dscAgNoc: $('.g-d', l).value.trim(), tpAval: $('.g-tp', l).value, utilizEPC: $('.g-epc', l).value, utilizEPI: $('.g-epi', l).value, nrProcJud: $('.g-pj', l).value.trim() };
+      if (g.tpAval === '1') Object.assign(g, { intConc: $('.g-i', l).value.replace(',', '.').trim(), limTol: $('.g-l', l).value.replace(',', '.').trim(), unMed: $('.g-u', l).value, tecMedicao: $('.g-t', l).value.trim() });
+      if (g.utilizEPC === '2') g.eficEpc = $('.g-epce', l).value;
+      if (g.utilizEPI === '2') { g.eficEpi = $('.g-epie', l).value; g.epis = $('.g-ca', l).value.split(/[,;\s]+/).filter(Boolean).map((x) => ({ docAval: x }));
+        g.epiCompl = Object.fromEntries(['medProtecao', 'condFuncto', 'usoInint', 'przValid', 'periodicTroca', 'higienizacao'].map((k) => [k, $('.g-' + k, l).checked ? 'S' : 'N'])); }
+      return g; });
+    const dados = { dtIniCondicao: $('#r-ini').value, dtFimCondicao: $('#r-fim').value, ambientes, dscAtivDes: $('#r-at').value.trim(), agentes, responsaveis, obsCompl: $('#r-obs').value.trim() };
+    if (d.nrReciboRetif) dados.nrReciboRetif = d.nrReciboRetif;
+    return dados;
+  };
+  const salvar = async (repetir) => {
+    const dados = coletar();
+    try {
+      const r = ev ? await api('/api/esocial/eventos/' + ev.id, { dados }) : await api('/api/esocial/eventos', { tipo: 'S-2240', empresa_id: EMP, trabalhador_id: +$('#r-t').value, dados });
+      dados.agentes.forEach((g) => salvarFav(24, g.codAgNoc, g.dscAgNoc || fav(24).find((f) => f.c === g.codAgNoc)?.d));
+      if (r.problemas?.length) { msg('#r-m', 'Evento salvo, mas falta corrigir antes do envio:\n• ' + r.problemas.join('\n• '), 'av'); EDITANDO = { id: r.id }; return; }
+      if (repetir) { delete dados.nrReciboRetif; EDITANDO = { dados }; await telaS2240(); msg('#r-m', `Evento nº ${r.id} salvo. Os mesmos dados foram mantidos: escolha o próximo trabalhador e salve.`); }
+      else { EDITANDO = null; await telaS2240(); msg('#r-m', `Evento salvo e pronto para envio (nº ${r.id}).`); }
+    } catch (x) { msg('#r-m', x.message, 'er'); }
+  };
+  $('#f-r').onsubmit = (e) => { e.preventDefault(); salvar(false); };
+  $('#r-copiar').onclick = () => { if ($('#f-r').reportValidity()) salvar(true); };
+}
+
+/* ---------------- eventos ---------------- */
+async function telaEventos() {
+  const evs = await api('/api/esocial/eventos?empresa=' + EMP);
+  const filtro = ls.get('esoc-filtro', 'abertos');
+  const abertos = ['rascunho', 'pendente', 'pronto', 'rejeitado', 'enviando', 'enviado'];
+  const lista = evs.filter((e) => filtro === 'todos' || (filtro === 'abertos' ? abertos.includes(e.situacao) : e.situacao === filtro));
+  $('#app').innerHTML = `<div class="caixa"><h2>Eventos · ${esc(empAtual()?.razao)}</h2>
+    <div class="acoes" style="margin-top:0">
+      <select id="e-f" style="width:auto">${[['abertos', 'Em aberto'], ['pronto', 'Prontos'], ['pendente', 'Falta informação'], ['rejeitado', 'Rejeitados'], ['aceito', 'Aceitos'], ['todos', 'Todos']].map(([v, l]) => `<option value="${v}" ${filtro === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <button class="bt sec" id="e-sel">Selecionar prontos</button>
+      <button class="bt sec" id="e-val">Conferir selecionados</button>
+      <button class="bt" id="e-env">Assinar e enviar selecionados</button>
+      <span class="nota">Ambiente: ${EST.ambiente === 1 ? '<b style="color:var(--erro)">PRODUÇÃO</b>' : 'produção restrita (testes)'} · até 50 por lote</span></div>
+    <div class="msg" id="e-m"></div>
+    <table style="margin-top:12px"><thead><tr><th></th><th>Nº</th><th>Evento</th><th>Resumo</th><th>Situação</th><th>Recibo</th><th></th></tr></thead><tbody>
+    ${lista.map((e) => `<tr><td>${['pronto', 'rejeitado'].includes(e.situacao) ? `<input type="checkbox" class="e-ck" value="${e.id}" style="width:auto">` : ''}</td>
+      <td>${e.id}</td><td><b>${e.tipo}</b>${e.ambiente === 2 ? '<br><span class="nota">teste</span>' : ''}</td><td>${esc(e.resumo)}</td><td>${sit(e.situacao)}</td><td class="nota">${esc(e.recibo || '')}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="bt sec peq" data-ver="${e.id}">Detalhes</button>
+      ${['rascunho', 'pendente', 'pronto', 'rejeitado'].includes(e.situacao) ? `${e.tipo === 'S-3000' ? '' : `<button class="bt sec peq" data-ed="${e.id}" data-tp="${e.tipo}">Corrigir</button>`} <button class="bt sec peq" data-del="${e.id}">Apagar</button>` : ''}
+      ${e.situacao === 'aceito' && e.tipo !== 'S-3000' ? `<button class="bt sec peq" data-ret="${e.id}" data-tp="${e.tipo}">Retificar</button> <button class="bt sec peq" data-exc="${e.id}" data-tp="${e.tipo}">Excluir no eSocial</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="nota">Nenhum evento.</td></tr>'}
+    </tbody></table></div>`;
+  $('#e-f').onchange = (e) => { ls.set('esoc-filtro', e.target.value); telaEventos(); };
+  $('#e-sel').onclick = () => $$('.e-ck').forEach((c) => { c.checked = evs.find((e) => e.id === +c.value)?.situacao === 'pronto'; });
+  const ids = () => $$('.e-ck:checked').map((c) => +c.value);
+  $('#e-val').onclick = async () => { if (!ids().length) return msg('#e-m', 'Selecione os eventos.', 'av');
+    const r = await api('/api/esocial/validar', { ids: ids() }); const ruins = r.filter((x) => x.problemas.length);
+    msg('#e-m', ruins.length ? ruins.map((x) => `Evento ${x.id}:\n• ${x.problemas.join('\n• ')}`).join('\n\n') : `${r.length} evento(s) sem problemas nas regras conferidas aqui. O eSocial ainda aplica as validações completas dele.`, ruins.length ? 'av' : 'ok'); };
+  $('#e-env').onclick = (e) => ocupado(e.target, async () => {
+    const sel = ids(); if (!sel.length) return msg('#e-m', 'Selecione os eventos prontos.', 'av');
+    if (EST.ambiente === 1 && !confirm(`Enviar ${sel.length} evento(s) para o eSocial em PRODUÇÃO, em nome de ${empAtual().razao}? Esta transmissão tem valor legal.`)) return;
+    if (EST.ambiente === 2 && !confirm(`Enviar ${sel.length} evento(s) para a produção restrita (testes, sem valor legal)?`)) return;
+    try { const r = await api('/api/esocial/enviar', { ids: sel });
+      if (r.cd_resposta === '201') { await telaEventos(); msg('#e-m', `Lote recebido pelo eSocial. Protocolo ${r.protocolo}.\nConsulte o resultado em Lotes daqui a alguns minutos.`); }
+      else { msg('#e-m', `O eSocial recusou o lote (${r.cd_resposta}): ${r.desc_resposta || ''}\n` + r.ocorrencias.map((o) => `• ${o.codigo}: ${o.descricao}`).join('\n'), 'er'); }
+    } catch (x) { msg('#e-m', x.message, 'er'); } });
+  $('#app table').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ver) return detalhe(+b.dataset.ver);
+    if (b.dataset.ed) { EDITANDO = { id: +b.dataset.ed }; return abrir(b.dataset.tp === 'S-2220' ? 's2220' : b.dataset.tp === 'S-2240' ? 's2240' : 'eventos'); }
+    if (b.dataset.del) { if (!confirm('Apagar este evento? Ele não foi aceito pelo eSocial, então nada muda lá.')) return; try { await api('/api/esocial/eventos/' + b.dataset.del, undefined, 'DELETE'); telaEventos(); } catch (x) { msg('#e-m', x.message, 'er'); } return; }
+    if (b.dataset.ret) { const ev = await api('/api/esocial/eventos/' + b.dataset.ret); EDITANDO = { dados: { ...ev.dados, nrReciboRetif: ev.recibo }, trab: ev.trabalhador_id }; return abrir(b.dataset.tp === 'S-2220' ? 's2220' : 's2240'); }
+    if (b.dataset.exc) { const ev = await api('/api/esocial/eventos/' + b.dataset.exc);
+      if (!confirm(`Criar um S-3000 para EXCLUIR no eSocial o ${ev.tipo} de recibo ${ev.recibo} (${ev.resumo})?\nO S-3000 ficará em Eventos para você enviar.`)) return;
+      try { const r = await api('/api/esocial/eventos', { tipo: 'S-3000', empresa_id: EMP, trabalhador_id: ev.trabalhador_id, ref_evento_id: ev.id, dados: { tpEvento: ev.tipo, nrRecEvt: ev.recibo } });
+        await telaEventos(); msg('#e-m', `S-3000 criado (nº ${r.id}). Selecione-o e envie.`); } catch (x) { msg('#e-m', x.message, 'er'); } } };
+}
+async function detalhe(id) {
+  const ev = await api('/api/esocial/eventos/' + id);
+  const ocs = JSON.parse(ev.ocorrencias || '[]');
+  $('#dlg-c').innerHTML = `<h2 style="margin-top:0;color:var(--esc)">${ev.tipo} nº ${ev.id} ${sit(ev.situacao)}</h2>
+    <p>${esc(ev.resumo)}</p>
+    <p class="nota">Criado em ${brHora(ev.criado_em)}${ev.enviado_em ? ' · enviado em ' + brHora(ev.enviado_em) : ''}${ev.processado_em ? ' · processado em ' + brHora(ev.processado_em) : ''}${ev.id_evento ? '<br>Id ' + esc(ev.id_evento) : ''}${ev.recibo ? '<br><b>Recibo ' + esc(ev.recibo) + '</b>' : ''}</p>
+    ${ocs.length ? `<h3>Retorno do eSocial</h3><ul class="ocs">${ocs.map((o) => `<li><b>${esc(o.codigo || '')}</b> ${esc(o.descricao || '')}${o.localizacao ? `<br><span class="nota">${esc(o.localizacao)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    <h3>Dados</h3><pre>${esc(JSON.stringify(ev.dados, null, 2))}</pre>
+    ${ev.xml ? `<h3>XML assinado</h3><pre>${esc(ev.xml.slice(0, 4000))}${ev.xml.length > 4000 ? '…' : ''}</pre>` : ''}
+    <div class="acoes">${ev.xml ? '<button class="bt sec" id="d-xml">Baixar XML</button>' : ''}<button class="bt" id="d-f">Fechar</button></div>`;
+  $('#dlg').showModal();
+  $('#d-f').onclick = () => $('#dlg').close();
+  if (ev.xml) $('#d-xml').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ev.xml], { type: 'application/xml' })); a.download = `${ev.tipo}_${ev.id_evento || ev.id}.xml`; a.click(); };
+}
+
+/* ---------------- lotes ---------------- */
+async function telaLotes() {
+  const ls_ = await api('/api/esocial/lotes?empresa=' + EMP);
+  $('#app').innerHTML = `<div class="caixa"><h2>Lotes enviados · ${esc(empAtual()?.razao)}</h2><div class="msg" id="l-m"></div>
+    <table><thead><tr><th>Lote</th><th>Ambiente</th><th>Enviado</th><th>Protocolo</th><th>Situação</th><th>Última resposta</th><th></th></tr></thead><tbody>
+    ${ls_.map((l) => `<tr><td>${l.id}</td><td>${l.ambiente === 1 ? '<span class="pill vm">Produção</span>' : '<span class="pill az">Restrita</span>'}</td><td>${brHora(l.criado_em)}</td><td class="nota">${esc(l.protocolo || '')}</td>
+      <td>${esc(l.situacao)}</td><td>${esc((l.cd_resposta || '') + ' ' + (l.desc_resposta || ''))}${l.consultado_em ? `<br><span class="nota">consultado ${brHora(l.consultado_em)}</span>` : ''}</td>
+      <td>${l.protocolo ? `<button class="bt sec peq" data-c="${l.id}">Consultar retorno</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="nota">Nenhum lote.</td></tr>'}</tbody></table></div>`;
+  $('#app table').onclick = (e) => { const b = e.target.closest('button[data-c]'); if (!b) return;
+    ocupado(b, async () => { try { const r = await api(`/api/esocial/lotes/${b.dataset.c}/consultar`, {});
+      await telaLotes();
+      if (r.cd_resposta === '101') return msg('#l-m', r.desc_resposta, 'in');
+      const ac = r.eventos.filter((x) => x.recibo).length, rj = r.eventos.length - ac;
+      msg('#l-m', `${ac} evento(s) aceito(s)` + (rj ? `, ${rj} rejeitado(s):\n` + r.eventos.filter((x) => !x.recibo).map((x) => `• ${x.id_evento}: ` + x.ocorrencias.map((o) => `${o.codigo} ${o.descricao}`).join(' | ')).join('\n') + '\nCorrija em Eventos e envie de novo.' : '.'), rj ? 'av' : 'ok');
+    } catch (x) { msg('#l-m', x.message, 'er'); } }); };
+}
+
+/* ---------------- cadastros ---------------- */
+async function telaCad() {
+  const e = empAtual();
+  $('#app').innerHTML = `<div class="caixa"><h2>Empresas clientes</h2>
+    <p class="nota">Cadastre só empresas que deram procuração eletrônica no eSocial para o CNPJ da CONSEG.</p>
+    <form id="f-e" class="grade"><div><label>Tipo</label><select id="e-tp"><option value="1">CNPJ</option><option value="2">CPF (empregador pessoa física)</option></select></div>
+      <div><label>CNPJ / CPF</label><input id="e-nr" required></div><div style="grid-column:span 2"><label>Razão social</label><input id="e-rz" required></div>
+      <div style="align-self:end"><button class="bt">Salvar empresa</button></div></form><div class="msg" id="e-m"></div>
+    <table style="margin-top:10px"><tbody>${EMPRESAS.map((x) => `<tr><td>${esc(x.razao)}</td><td>${esc(x.tp_insc == 1 ? cnpjFmt(x.nr_insc) : cpfFmt(x.nr_insc))}</td><td>${x.ativo ? '' : '<span class="pill cz">inativa</span>'}</td>
+      <td style="text-align:right"><button class="bt sec peq" data-emp="${x.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>
+
+    <div class="caixa"><h2>Setores / ambientes${e ? ' · ' + esc(e.razao) : ''}</h2>
+    ${e ? `<form id="f-amb" class="grade"><div style="grid-column:span 2"><label>Setor</label><input id="am-s" required maxlength="100"></div>
+      <div><label>Local</label><select id="am-l"><option value="1">Estabelecimento do próprio empregador</option><option value="2">Estabelecimento de terceiro</option></select></div>
+      <div><label>CNPJ do estabelecimento</label><input id="am-n" value="${esc(e.tp_insc == 1 ? cnpjFmt(e.nr_insc) : '')}" required></div>
+      <div style="align-self:end"><button class="bt">Salvar setor</button></div></form><div class="msg" id="am-m"></div>
+      <table style="margin-top:10px"><tbody>${AMBS.map((a) => `<tr><td>${esc(a.dsc_setor)}</td><td>${a.local_amb == 1 ? 'próprio' : 'terceiro'}</td><td>${esc(cnpjFmt(a.nr_insc))}</td><td style="text-align:right"><button class="bt sec peq" data-xamb="${a.id}">Remover</button></td></tr>`).join('')}</tbody></table>` : '<p class="nota">Cadastre uma empresa primeiro.</p>'}</div>
+
+    <div class="caixa"><h2>Médicos (emitentes de ASO e responsáveis pelo PCMSO)</h2>
+    <form id="f-md" class="grade"><div style="grid-column:span 2"><label>Nome</label><input id="md-n" required></div><div><label>CRM</label><input id="md-c" required></div>
+      <div><label>UF</label><input id="md-u" maxlength="2" required></div><div><label>CPF (para responsável pelo PCMSO)</label><input id="md-cpf"></div>
+      <div style="align-self:end"><button class="bt">Salvar médico</button></div></form><div class="msg" id="md-m"></div>
+    <table style="margin-top:10px"><tbody>${MEDICOS.map((m) => `<tr><td>${esc(m.nome)}</td><td>CRM ${esc(m.crm)}/${esc(m.uf)}</td><td style="text-align:right"><button class="bt sec peq" data-xmed="${m.id}">Remover</button></td></tr>`).join('')}</tbody></table></div>
+
+    <div class="caixa"><h2>Responsáveis pelos registros ambientais (S-2240)</h2>
+    <form id="f-rp" class="grade"><div style="grid-column:span 2"><label>Nome</label><input id="rp-n" required></div><div><label>CPF</label><input id="rp-cpf" required></div>
+      <div><label>Órgão de classe</label><select id="rp-o"><option value="4">CREA</option><option value="1">CRM</option><option value="9">Outro</option></select></div>
+      <div class="rp-out ocultar"><label>Qual (ex.: MTE)</label><input id="rp-d"></div>
+      <div><label>Número do registro</label><input id="rp-nr" required></div><div><label>UF</label><input id="rp-u" maxlength="2"></div>
+      <div style="align-self:end"><button class="bt">Salvar responsável</button></div></form><div class="msg" id="rp-m"></div>
+    <table style="margin-top:10px"><tbody>${RESPS.map((r) => `<tr><td>${esc(r.nome)}</td><td>${r.ide_oc == 1 ? 'CRM' : r.ide_oc == 4 ? 'CREA' : esc(r.dsc_oc || 'Outro')} ${esc(r.nr_oc)}${r.uf_oc ? '/' + esc(r.uf_oc) : ''}</td><td style="text-align:right"><button class="bt sec peq" data-xrp="${r.id}">Remover</button></td></tr>`).join('')}</tbody></table></div>`;
+  let empEd = null;
+  const recarregar = async (sel, t) => { EMPRESAS = await api('/api/esocial/empresas'); [MEDICOS, RESPS] = await Promise.all([api('/api/esocial/medicos'), api('/api/esocial/responsaveis')]); await carregarEmpresa(); topo(); await telaCad(); if (sel) msg(sel, t); };
+  $('#f-e').onsubmit = async (ev) => { ev.preventDefault();
+    try { const r = await api('/api/esocial/empresas', { id: empEd, tp_insc: +$('#e-tp').value, nr_insc: $('#e-nr').value, razao: $('#e-rz').value }); if (!EMP) EMP = r.id; await recarregar('#e-m', 'Empresa salva.'); } catch (x) { msg('#e-m', x.message, 'er'); } };
+  $('#rp-o').onchange = () => $('.rp-out').classList.toggle('ocultar', $('#rp-o').value !== '9');
+  if ($('#f-amb')) $('#f-amb').onsubmit = async (ev) => { ev.preventDefault();
+    try { await api('/api/esocial/ambientes', { empresa_id: EMP, dsc_setor: $('#am-s').value, local_amb: +$('#am-l').value, tp_insc: 1, nr_insc: $('#am-n').value }); await recarregar('#am-m', 'Setor salvo.'); } catch (x) { msg('#am-m', x.message, 'er'); } };
+  $('#f-md').onsubmit = async (ev) => { ev.preventDefault();
+    try { await api('/api/esocial/medicos', { nome: $('#md-n').value, crm: $('#md-c').value, uf: $('#md-u').value.toUpperCase(), cpf: $('#md-cpf').value }); await recarregar('#md-m', 'Médico salvo.'); } catch (x) { msg('#md-m', x.message, 'er'); } };
+  $('#f-rp').onsubmit = async (ev) => { ev.preventDefault();
+    try { await api('/api/esocial/responsaveis', { nome: $('#rp-n').value, cpf: $('#rp-cpf').value, ide_oc: +$('#rp-o').value, dsc_oc: $('#rp-d').value, nr_oc: $('#rp-nr').value, uf_oc: $('#rp-u').value.toUpperCase() }); await recarregar('#rp-m', 'Responsável salvo.'); } catch (x) { msg('#rp-m', x.message, 'er'); } };
+  $('#app').addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.emp) { const x = EMPRESAS.find((y) => y.id === +b.dataset.emp); empEd = x.id; $('#e-tp').value = x.tp_insc; $('#e-nr').value = x.nr_insc; $('#e-rz').value = x.razao; window.scrollTo(0, 0); }
+    const del = [['xamb', 'ambientes'], ['xmed', 'medicos'], ['xrp', 'responsaveis']].find(([k]) => b.dataset[k]);
+    if (del && confirm('Remover este cadastro? Os eventos já lançados não mudam.')) { await api(`/api/esocial/${del[1]}/${b.dataset[del[0]]}`, undefined, 'DELETE'); await recarregar(); } });
+}
+
+/* ---------------- certificado e ambiente ---------------- */
+async function telaCert() {
+  EST = await api('/api/esocial/estado'); topo();
+  const c = EST.certificado;
+  $('#app').innerHTML = `<div class="caixa"><h2>Certificado digital A1 da CONSEG</h2>
+    ${c ? `<p><b>${esc(c.titular)}</b><br>Documento ${esc(c.documento)} · válido até <b>${br(c.validade)}</b> · carregado em ${brHora(c.carregado_em)}</p>` : '<p>Nenhum certificado carregado.</p>'}
+    <p>Conexão segura com o eSocial: ${EST.conexao_mtls ? '<span class="pill">ativa</span>' : '<span class="pill am">pendente</span>'}
+      ${EST.mtls_id && !EST.conexao_mtls ? '<br><span class="nota">Certificado já enviado ao cofre da Cloudflare. Falta vinculá-lo ao servidor.</span>' : ''}</p>
+    <h3>${c ? 'Trocar' : 'Carregar'} certificado (.pfx)</h3>
+    <div class="msg in" style="display:block">A senha é usada só neste computador para abrir o arquivo; ela não é enviada a ninguém. A chave privada segue cifrada para o servidor da CONSEG e não pode ser baixada de volta. Faça isso somente em computador de sua confiança.</div>
+    <form id="f-c" class="grade" style="margin-top:10px"><div><label>Arquivo .pfx / .p12</label><input type="file" id="c-arq" accept=".pfx,.p12" required></div>
+      <div><label>Senha do certificado</label><input type="password" id="c-sen" autocomplete="off" required></div>
+      <div style="align-self:end"><button class="bt">Abrir e carregar</button></div></form><div class="msg" id="c-m"></div></div>
+    <div class="caixa"><h2>Ambiente de transmissão</h2>
+      <p>Atual: ${EST.ambiente === 1 ? '<span class="pill vm">PRODUÇÃO</span> – eventos com valor legal.' : '<span class="pill az">Produção restrita</span> – ambiente de testes do governo, sem valor legal.'}</p>
+      <p class="nota">Transmissor: CNPJ ${esc(cnpjFmt(EST.transmissor_cnpj))}</p>
+      <div class="acoes">${EST.ambiente === 1 ? '<button class="bt sec" id="amb-2">Voltar para produção restrita</button>' : '<button class="bt vm" id="amb-1">Mudar para PRODUÇÃO</button>'}</div><div class="msg" id="amb-m"></div></div>`;
+  const trocar = async (a) => { try { await api('/api/esocial/config', { ambiente: a, confirmo_producao: a === 1 }); await telaCert(); } catch (x) { msg('#amb-m', x.message, 'er'); } };
+  if ($('#amb-1')) $('#amb-1').onclick = () => { if (confirm('Mudar para PRODUÇÃO? A partir de agora os envios valem legalmente para as empresas. Só faça isso depois de testar na produção restrita.')) trocar(1); };
+  if ($('#amb-2')) $('#amb-2').onclick = () => trocar(2);
+  $('#f-c').onsubmit = async (ev) => { ev.preventDefault();
+    const bt = ev.submitter; const senha = $('#c-sen').value; $('#c-sen').value = '';
+    await ocupado(bt, async () => { try {
+      const buf = new Uint8Array(await $('#c-arq').files[0].arrayBuffer());
+      let bin = ''; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      let p12; try { p12 = forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(bin), senha); } catch (x) { throw new Error('Não foi possível abrir o certificado. Confira a senha.'); }
+      const chaves = [...(p12.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[forge.pki.oids.pkcs8ShroudedKeyBag] || []), ...(p12.getBags({ bagType: forge.pki.oids.keyBag })[forge.pki.oids.keyBag] || [])];
+      const certs = p12.getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag] || [];
+      const key = chaves[0]?.key; if (!key) throw new Error('O arquivo não contém a chave privada.');
+      const cert = certs.map((b) => b.cert).find((x) => x.publicKey.n && x.publicKey.n.equals(key.n));
+      if (!cert) throw new Error('O arquivo não contém o certificado correspondente à chave.');
+      const cn = cert.subject.getField('CN')?.value || '';
+      const doc = (cn.match(/:(\d{11,14})$/) || [])[1] || '';
+      const validade = cert.validity.notAfter.toISOString().slice(0, 10);
+      if (cert.validity.notAfter < new Date()) throw new Error('Este certificado está vencido (' + br(validade) + ').');
+      const keyPem = forge.pki.privateKeyInfoToPem(forge.pki.wrapRsaPrivateKey(forge.pki.privateKeyToAsn1(key)));
+      if (doc && doc !== EST.transmissor_cnpj && !confirm(`O certificado é de ${cn}, diferente do transmissor ${EST.transmissor_cnpj}. Continuar mesmo assim?`)) return;
+      const r = await api('/api/esocial/certificado', { cert_pem: forge.pki.certificateToPem(cert), key_pem: keyPem, titular: cn, documento: doc, validade });
+      $('#c-arq').value = '';
+      await telaCert();
+      msg('#c-m', 'Certificado carregado: ' + cn + ', válido até ' + br(validade) + '.' + (r.mtls_id ? '\nEnviado também ao cofre de certificados da Cloudflare. Falta só o vínculo ao servidor.' : EST.cofre_cloudflare ? '' : '\nA conexão segura com o eSocial ainda precisa ser configurada (token da Cloudflare).'));
+    } catch (x) { msg('#c-m', x.message, 'er'); } });
+  };
+}
+
+/* ---------------- início ---------------- */
+if (ADM) iniciar().catch((e) => telaLogin(e.message === 'Não autorizado' ? '' : e.message)); else telaLogin();
+</script>
+</body>
+</html>
