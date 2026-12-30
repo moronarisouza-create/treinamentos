@@ -6,7 +6,7 @@
 //
 // Ligações extras no Worker:
 //   mTLS certificate binding ..... A1_MTLS  (certificado A1 da CONSEG, para a conexão TLS com o eSocial)
-//   Secret (opcional) ............ CF_API_TOKEN (permissão "SSL and Certificates: Edit"), CF_ACCOUNT_ID
+//   Secret (opcional) ............ CF_API_TOKEN (permissão "SSL and Certificates: Edit")
 //                                  usados só para subir o certificado ao cofre mTLS da Cloudflare
 //
 // Todas as rotas exigem Authorization: Bearer TOKEN_ADMIN.
@@ -47,6 +47,7 @@ const WS = {
            2: 'https://webservices.producaorestrita.esocial.gov.br/servicos/empregador/consultarloteeventos/WsConsultarLoteEventos.svc' },
   },
 };
+const CONTA_CF = '0099692ba9fa980863343c401ef0aa95';
 const DSIG = 'http://www.w3.org/2000/09/xmldsig#';
 const C14N = 'http://www.w3.org/TR/2001/REC-xml-c14n-20010315';
 
@@ -525,8 +526,8 @@ async function salvarCertificado(env, h, b) {
   await setCfg(env, h, 'cert_pem', cert);
   await setCfg(env, h, 'cert_info', JSON.stringify({ titular: b.titular, documento: b.documento, validade: b.validade, carregado_em: new Date().toISOString() }));
   let mtls = null;
-  if (env.CF_API_TOKEN && env.CF_ACCOUNT_ID) {
-    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/mtls_certificates`, {
+  if (env.CF_API_TOKEN) {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID || CONTA_CF}/mtls_certificates`, {
       method: 'POST', headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: `conseg-a1-${new Date().toISOString().slice(0, 10)}`, certificates: cert, private_key: key, ca: false }),
     });
@@ -544,7 +545,7 @@ async function estado(env, h) {
     ambiente: +(await cfg(env, h, 'ambiente', '2')),
     transmissor_cnpj: await cfg(env, h, 'transmissor_cnpj', '48743754000168'),
     certificado: info, conexao_mtls: !!env.A1_MTLS, mtls_id: await cfg(env, h, 'mtls_id'),
-    cofre_cloudflare: !!(env.CF_API_TOKEN && env.CF_ACCOUNT_ID),
+    cofre_cloudflare: !!env.CF_API_TOKEN,
     totais: await h.um(env, `SELECT (SELECT COUNT(*) FROM esoc_empresas WHERE ativo=1) empresas, (SELECT COUNT(*) FROM esoc_trabalhadores WHERE ativo=1) trabalhadores,
       (SELECT COUNT(*) FROM esoc_eventos WHERE situacao='aceito') aceitos, (SELECT COUNT(*) FROM esoc_eventos WHERE situacao IN ('enviado','enviando')) aguardando,
       (SELECT COUNT(*) FROM esoc_eventos WHERE situacao IN ('pronto','pendente','rejeitado')) a_enviar`),
