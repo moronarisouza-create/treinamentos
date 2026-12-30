@@ -53,6 +53,7 @@ import { rotasEsocial } from './esocial.js';
 import PAGINA_ESOCIAL from './esocial.html';
 import { rotasSst } from './sst.js';
 import PAGINA_SST from './sst.html';
+import SST_DOCS from './sst-docs.txt';
 
 const ORIGENS = ['https://treinamentos.consegtreinar.com', 'https://validar.consegtreinar.com'];
 const TABELAS = ['organizacao', 'instrutores', 'empresas_clientes', 'cursos', 'curso_vigencias', 'modulos', 'videos',
@@ -748,6 +749,7 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const url = new URL(req.url); const p = url.pathname.replace(/\/+$/, '');
+    if (p === '/sst-docs.js' && req.method === 'GET') return new Response(SST_DOCS, { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' } });
     if ((p === '/esocial' || p === '/sst') && req.method === 'GET') return new Response(p === '/sst' ? PAGINA_SST : PAGINA_ESOCIAL, { headers: { 'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' } });
     try {

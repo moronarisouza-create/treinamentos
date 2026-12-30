@@ -79,12 +79,14 @@
     <button data-aba="exames">Exames (PCMSO)</button>
     <button data-aba="prof">Profissionais</button>
     <button data-aba="s2240">Gerar S-2240</button>
+    <button data-aba="docs">Documentos</button>
   </nav>
 </header>
 <main id="app"></main>
 <dialog id="dlg"><div class="dlg-c" id="dlg-c"></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="/sst-docs.js"></script>
 <script>
 'use strict';
 const API = 'https://conseg-api.adm-009.workers.dev';
@@ -145,7 +147,7 @@ $('#abas').onclick = (e) => { const b = e.target.closest('button[data-aba]'); if
 function abrir(aba) {
   ABA = aba; $$('#abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === aba));
   if (!EMP && aba !== 'prof') { $('#app').innerHTML = `<div class="caixa"><h2>Nenhuma empresa</h2><p>Cadastre a empresa cliente no <a href="/esocial">eSocial</a> (Cadastros). O cadastro é o mesmo.</p></div>`; return; }
-  ({ empresa: telaEmpresa, quadro: telaQuadro, setores: telaSetores, levant: telaLevant, invent: telaInvent, plano: telaPlano, exames: telaExames, prof: telaProf, s2240: telaS2240 })[aba]();
+  ({ empresa: telaEmpresa, quadro: telaQuadro, setores: telaSetores, levant: telaLevant, invent: telaInvent, plano: telaPlano, exames: telaExames, prof: telaProf, s2240: telaS2240, docs: telaDocs })[aba]();
   window.scrollTo(0, 0);
 }
 
@@ -426,6 +428,40 @@ async function telaS2240() {
       const ok = r.filter((x) => x.evento && !x.problemas?.length), pend = r.filter((x) => x.problemas?.length), er = r.filter((x) => x.erro);
       msg('#g-m', `${ok.length} evento(s) pronto(s) para envio.` + (pend.length ? `\n${pend.length} com pendência: ` + pend.map((x) => `${x.trabalhador} (${x.problemas.join('; ')})`).join(' | ') : '') + (er.length ? `\n${er.length} não gerado(s): ` + er.map((x) => `${x.trabalhador}: ${x.erro}`).join(' | ') : '') + '\nConfira e envie em eSocial → Eventos.', er.length || pend.length ? 'av' : 'ok');
     } catch (x) { msg('#g-m', x.message, 'er'); } };
+}
+
+/* ---------- documentos ---------- */
+async function telaDocs() {
+  const [ps, info, acoes] = await Promise.all([api('/api/sst/profissionais'), api('/api/sst/empresa/' + EMP), api('/api/sst/acoes?empresa=' + EMP)]);
+  const val = (d, anos) => { const x = new Date(d + 'T12:00:00'); x.setFullYear(x.getFullYear() + anos); x.setDate(x.getDate() - 1); return x.toISOString().slice(0, 10); };
+  const pend = [];
+  if (!info.cnae || !info.endereco) pend.push('Complete os dados da empresa (CNAE, endereço).');
+  if (FUNCOES.some((f) => !f.setor_id)) pend.push('Há funções sem setor: elas ficam fora do inventário.');
+  if (FUNCOES.some((f) => !f.descricao)) pend.push('Há funções sem descrição de atividades.');
+  if (!RISCOS.length) pend.push('Nenhum risco levantado.');
+  if (!ps.length) pend.push('Cadastre os profissionais em Profissionais.');
+  $('#app').innerHTML = `<div class="caixa"><h2>Gerar documentos</h2>
+    ${pend.map((p) => `<div class="msg av" style="display:block">${esc(p)}</div>`).join('')}
+    <form id="f-d" class="grade" style="margin-top:10px">
+      <div><label>Documento</label><select id="d-t"><option value="pgr">PGR – Programa de Gerenciamento de Riscos</option><option disabled>LTCAT (em seguida)</option><option disabled>PCMSO (em seguida)</option><option disabled>AEP (em seguida)</option></select></div>
+      <div><label>Revisão</label><input id="d-r" value="00"></div><div><label>Data do documento</label><input type="date" id="d-d" value="${hoje()}"></div><div><label>Município (local da assinatura)</label><input id="d-l" value="${esc([info.municipio, info.uf].filter(Boolean).join('/') || 'São Mateus/ES')}"></div>
+      <div class="s-all"><label>Avaliadores / responsáveis técnicos que assinam</label>${ps.map((p) => `<label style="display:flex;gap:6px;color:var(--tinta);font-size:13.5px"><input type="checkbox" value="${p.id}" style="width:auto" ${['eng_seg', 'tec_seg'].includes(p.profissao) ? 'checked' : ''}> ${esc(p.nome)} · ${esc(REF.profissoes[p.profissao]?.nome || '')} · ${esc(p.conselho || '')} ${esc(p.registro || '')}</label>`).join('') || '<span class="nota">Nenhum profissional cadastrado.</span>'}</div>
+      <div class="s-all"><label>Local de atendimento de emergência mais próximo (nome, endereço, telefone)</label><input id="d-h" value="${esc(ls.get('sst-hosp-' + EMP, ''))}"></div>
+      <div class="s-all acoes"><button class="bt">Gerar e abrir</button><span class="nota">Abre em nova aba, pronto para imprimir ou salvar em PDF.</span></div></form><div class="msg" id="d-m"></div></div>`;
+  $('#f-d').onsubmit = async (ev) => { ev.preventDefault();
+    const ids = $$('#f-d input[type=checkbox]:checked').map((i) => +i.value), av = ps.filter((p) => ids.includes(p.id));
+    if (!av.length) return msg('#d-m', 'Escolha ao menos um avaliador.', 'er');
+    if (!av.some((p) => p.profissao === 'eng_seg' || p.profissao === 'med_trab')) msg('#d-m', 'Atenção: nenhum engenheiro de segurança ou médico do trabalho entre os signatários.', 'av');
+    ls.set('sst-hosp-' + EMP, $('#d-h').value);
+    const win = window.open('', '_blank'); if (!win) return msg('#d-m', 'O navegador bloqueou a nova aba. Permita pop-ups para este site.', 'er');
+    win.document.write('<p style="font:16px Arial;padding:20px">Montando o documento…</p>');
+    try {
+      const data = $('#d-d').value;
+      const d = { ref: REF, empresa: empAtual(), info, setores: SETORES, setinfo: SETINFO, funcoes: FUNCOES, quadro: QUADRO, riscos: RISCOS, acoes };
+      const html = DOCS[$('#d-t').value](d, { revisao: $('#d-r').value, data, validade: val(data, 2), local: $('#d-l').value, avaliadores: av, hospital: $('#d-h').value });
+      win.document.open(); win.document.write(html); win.document.close();
+    } catch (x) { win.close(); msg('#d-m', 'Erro ao montar: ' + x.message, 'er'); }
+  };
 }
 
 if (ADM) iniciar().catch((e) => telaLogin(e.message === 'Não autorizado' ? '' : e.message)); else telaLogin();
