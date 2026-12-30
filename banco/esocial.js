@@ -303,14 +303,14 @@ const cfg = async (env, h, k, padrao = null) => (await h.um(env, 'SELECT valor F
 const setCfg = (env, h, k, v) => h.exec(env, 'INSERT INTO esoc_config (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor', k, String(v));
 
 let esquemaOk = false;
-async function garantir(env, h) {
+export async function garantir(env, h) {
   if (esquemaOk) return;
   try { if ((await h.um(env, "SELECT valor FROM esoc_config WHERE chave = 'schema'"))?.valor === '1') { esquemaOk = true; return; } } catch (_) { /* cria */ }
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
   await setCfg(env, h, 'schema', 1);
   esquemaOk = true;
 }
-async function trabalhador(env, h, id) {
+export async function trabalhador(env, h, id) {
   const t = await h.um(env, 'SELECT * FROM esoc_trabalhadores WHERE id = ?', id);
   if (!t) return null;
   return { id: t.id, empresa_id: t.empresa_id, cpf: await h.decifrar(env, t.cpf_cif), nome: await h.decifrar(env, t.nome_cif),
@@ -327,7 +327,7 @@ async function salvarEmpresa(env, h, b) {
   else await h.exec(env, 'INSERT INTO esoc_empresas (tp_insc, nr_insc, razao, criado_em) VALUES (?,?,?,?)', tp, nr, b.razao.trim(), new Date().toISOString());
   return h.um(env, 'SELECT * FROM esoc_empresas WHERE nr_insc = ?', nr);
 }
-async function salvarTrabalhador(env, h, b) {
+export async function salvarTrabalhador(env, h, b) {
   if (!(await empresa(env, h, b.empresa_id))) throw new Error('Empresa não encontrada');
   const cpf = dig(b.cpf);
   if (!cpfOk(cpf)) throw new Error(`CPF inválido: ${b.cpf}`);
@@ -383,7 +383,7 @@ async function resumoEvento(tipo, d, t) {
   if (tipo === 'S-2240') return `${t?.nome || ''} · condição desde ${String(d.dtIniCondicao || '').split('-').reverse().join('/')} · ${(d.agentes || []).map((g) => g.codAgNoc).join(', ')}`;
   return `${t?.nome || ''} · exclusão do ${d.tpEvento} recibo ${d.nrRecEvt}`;
 }
-async function criarEvento(env, h, b) {
+export async function criarEvento(env, h, b) {
   const tipo = b.tipo;
   if (!NS[tipo]) throw new Error('Tipo de evento inválido');
   const emp = await empresa(env, h, b.empresa_id);

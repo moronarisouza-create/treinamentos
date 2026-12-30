@@ -51,6 +51,8 @@
 
 import { rotasEsocial } from './esocial.js';
 import PAGINA_ESOCIAL from './esocial.html';
+import { rotasSst } from './sst.js';
+import PAGINA_SST from './sst.html';
 
 const ORIGENS = ['https://treinamentos.consegtreinar.com', 'https://validar.consegtreinar.com'];
 const TABELAS = ['organizacao', 'instrutores', 'empresas_clientes', 'cursos', 'curso_vigencias', 'modulos', 'videos',
@@ -746,7 +748,7 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const url = new URL(req.url); const p = url.pathname.replace(/\/+$/, '');
-    if (p === '/esocial' && req.method === 'GET') return new Response(PAGINA_ESOCIAL, { headers: { 'Content-Type': 'text/html; charset=utf-8',
+    if ((p === '/esocial' || p === '/sst') && req.method === 'GET') return new Response(p === '/sst' ? PAGINA_SST : PAGINA_ESOCIAL, { headers: { 'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' } });
     try {
       if (req.method === 'GET') {
@@ -794,6 +796,7 @@ export default {
         if (req.method === 'POST' && p === '/api/aluno/prova/enviar') return json(req, await enviarProva(env, s, corpo));
         return erro(req, 404, 'Rota não encontrada');
       }
+      if (p.startsWith('/api/sst/')) return await rotasSst(req, env, url, { json, erro, todos, um, exec, cifrar, decifrar, hmac, iguais, auditar });
       if (p.startsWith('/api/esocial/')) return await rotasEsocial(req, env, url, { json, erro, todos, um, exec, cifrar, decifrar, hmac, iguais, auditar });
       if (p.startsWith('/api/admin/')) {
         const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
