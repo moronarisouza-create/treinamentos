@@ -346,6 +346,23 @@ export async function rotasSst(req, env, url, h) {
     }
     if (m === 'DELETE' && id) { await h.exec(env, 'UPDATE sst_profissionais SET ativo=0 WHERE id=?', id); return ok({ ok: true }); }
   }
+  if (r === 'desligamentos' && m === 'GET') {
+    await empresaOk(env, h, emp);
+    const evs = await h.todos(env, "SELECT id, trabalhador_id, tipo, situacao, recibo, dados_cif, criado_em FROM esoc_eventos WHERE empresa_id=? AND tipo IN ('S-2220','S-2240') AND situacao <> 'excluido' ORDER BY id", emp);
+    const porT = {};
+    for (const ev of evs) {
+      const dd = JSON.parse(await h.decifrar(env, ev.dados_cif));
+      (porT[ev.trabalhador_id] ||= { s2220: [], s2240: [] })[ev.tipo === 'S-2220' ? 's2220' : 's2240'].push({ id: ev.id, situacao: ev.situacao, recibo: ev.recibo, dados: dd });
+    }
+    const quadroEmp = Object.fromEntries((await quadro(env, h, emp)).map((t) => [t.id, t]));
+    const out = [];
+    for (const [tid, v] of Object.entries(porT)) {
+      const dem = v.s2220.filter((x) => String(x.dados.tpExameOcup) === '9').pop();
+      if (!dem || !quadroEmp[tid]) continue;
+      out.push({ trabalhador: quadroEmp[tid], demissional: dem, s2220: v.s2220, s2240: v.s2240 });
+    }
+    return ok(out);
+  }
   if (r === 'gerar-s2240' && m === 'POST') return ok(await gerarS2240(env, h, b));
   return h.erro(req, 404, 'Rota não encontrada');
 }

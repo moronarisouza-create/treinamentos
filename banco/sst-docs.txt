@@ -423,5 +423,65 @@ const DOCS = (() => {
     return html.replace('%%SUMARIO%%', `<div class="sum"><h2 class="s">SUMÁRIO</h2><ol>${titulos.map((t) => `<li>${e(t)}</li>`).join('')}</ol></div>`);
   }
 
-  return { pgr, ltcat, pcmso, aep };
+  // =================================================================== Desligamento: PPP
+  const CORTE = '2022-12-31';
+  function docSimples(titulo, emp, rev, data, corpo) {
+    return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(titulo)} – ${e(emp)}</title><style>${CSS} .capa{display:none}</style></head><body>
+      <div class="barra">${e(titulo)} · ${e(emp)} <button onclick="print()">Imprimir / salvar em PDF</button></div>${paginado(cabecalho(titulo, emp, rev, data), corpo)}</body></html>`;
+  }
+  // Comprovante de orientação sobre o PPP eletrônico (períodos a partir de 01/01/2023)
+  function comprovantePPP(d, o) {
+    const t = o.trab, emp = d.empresa.razao;
+    const ok2240 = o.s2240.some((x) => x.situacao === 'aceito'), okDem = o.demissional.situacao === 'aceito';
+    return docSimples('PPP – COMPROVANTE DE ENTREGA E ORIENTAÇÃO', emp, '00', o.data, `
+      <h2 class="s" style="text-align:center">COMPROVANTE DE ENTREGA DO PERFIL PROFISSIOGRÁFICO PREVIDENCIÁRIO – PPP</h2>
+      <table class="t"><tr><th>Empresa</th><td class="l">${e(emp)}</td><th>CNPJ</th><td>${cnpj(d.empresa.nr_insc)}</td></tr>
+        <tr><th>Trabalhador(a)</th><td class="l">${e(t.nome)}</td><th>CPF</th><td>${e(String(t.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'))}</td></tr>
+        <tr><th>Matrícula</th><td class="l">${e(t.matricula || '')}</td><th>Cargo</th><td>${e(o.funcao?.nome || '')}</td></tr>
+        <tr><th>ASO demissional</th><td class="l">${br(o.demissional.dados.dtAso)} – ${o.demissional.dados.resAso == 1 ? 'Apto' : 'Inapto'}</td><th>Recibo eSocial (S-2220)</th><td>${e(o.demissional.recibo || 'não transmitido')}</td></tr></table>
+      <p>Em atendimento à legislação previdenciária, informamos que, para os períodos trabalhados <b>a partir de 1º de janeiro de 2023</b>, o PPP é emitido <b>exclusivamente em meio eletrônico</b>, a partir das informações de segurança e saúde no trabalho enviadas pela empresa ao eSocial (eventos S-2240 – condições ambientais do trabalho e S-2220 – monitoramento da saúde), e fica disponível ao(à) trabalhador(a), gratuitamente, no aplicativo ou site <b>Meu INSS</b>, serviço "PPP Eletrônico".</p>
+      <p>Situação das informações desta empresa no eSocial na data deste comprovante: condições ambientais (S-2240): <b>${ok2240 ? 'enviadas e aceitas' : 'PENDENTE'}</b>${o.s2240.filter((x) => x.recibo).length ? ' (recibos ' + o.s2240.filter((x) => x.recibo).map((x) => e(x.recibo)).join(', ') + ')' : ''}; ASO demissional (S-2220): <b>${okDem ? 'enviado e aceito' : 'PENDENTE'}</b>.</p>
+      ${o.temAnterior ? '<p>Para o período trabalhado <b>até 31 de dezembro de 2022</b>, a empresa entrega nesta data o PPP em meio físico, emitido conforme o modelo da Instrução Normativa PRES/INSS nº 128/2022.</p>' : ''}
+      <p>A empresa manterá o PPP e este comprovante pelo prazo mínimo de 20 anos.</p>
+      <p>Declaro que recebi as orientações acima${o.temAnterior ? ' e uma via do PPP em meio físico referente ao período até 31/12/2022' : ''}.</p>
+      <p style="margin-top:8mm">${e(o.local)}, ____ de ______________ de ______.</p>
+      <table style="width:100%;margin-top:16mm;font-size:10pt;text-align:center"><tr><td style="width:50%"><div style="border-top:1px solid #000;margin:0 8mm;padding-top:2pt">${e(t.nome)}<br>Trabalhador(a)</div></td><td><div style="border-top:1px solid #000;margin:0 8mm;padding-top:2pt">${e(o.repNome || 'Representante legal da empresa')}<br>Empresa</div></td></tr></table>
+      ${!ok2240 || !okDem ? '<p class="nota" style="margin-top:10mm"><b>Atenção (não imprimir antes de resolver):</b> há eventos pendentes no eSocial. Sem eles, o PPP eletrônico do trabalhador fica incompleto no Meu INSS.</p>' : ''}`);
+  }
+  // PPP em meio físico – somente períodos até 31/12/2022
+  function pppPapel(d, o) {
+    const t = o.trab, f = o.funcao || {}, emp = d.empresa.razao, s = d.setores.find((x) => x.id === f.setor_id);
+    const fim = o.fim, ini = o.admissao;
+    const rs = f.id ? riscosDaFuncao(d, f).filter((r) => ['fisico', 'quimico', 'biologico'].includes(r.tipo)) : [];
+    const tipoL = { fisico: 'F', quimico: 'Q', biologico: 'B' };
+    const sn = (u, ef) => (u == 2 ? (ef === 'S' ? 'S' : 'N') : u == 1 ? 'N' : 'NA');
+    const resp = o.respAmb || {};
+    const exames = o.s2220.flatMap((x) => (x.dados.exames || []).map((ex) => ({ ...ex, dtAso: x.dados.dtAso }))).filter((x) => x.dtExm <= fim);
+    return docSimples('PERFIL PROFISSIOGRÁFICO PREVIDENCIÁRIO – PPP', emp, '00', o.data, `
+      <p class="peq" style="text-align:center">Modelo de PPP em meio físico (Instrução Normativa PRES/INSS nº 128/2022), válido somente para o período até 31/12/2022. A partir de 01/01/2023, o PPP é emitido exclusivamente em meio eletrônico, com base no eSocial.</p>
+      <table class="t"><tr><th colspan="4" class="hd">SEÇÃO I – DADOS ADMINISTRATIVOS</th></tr>
+        <tr><th>1. CNPJ</th><td>${cnpj(d.empresa.nr_insc)}</td><th>2. Nome empresarial</th><td class="l">${e(emp)}</td></tr><tr><th>3. CNAE</th><td colspan="3" class="l">${e(d.info.cnae || '')}</td></tr>
+        <tr><th>4. Nome do trabalhador</th><td class="l">${e(t.nome)}</td><th>5. BR/PDH</th><td>${e(o.brpdh || 'NA')}</td></tr>
+        <tr><th>6. NIT</th><td>${e(o.nit || '')}</td><th>7. Data de nascimento</th><td>${br(o.nasc)}</td></tr>
+        <tr><th>8. Sexo</th><td>${e(o.sexo || '')}</td><th>9. CTPS / CPF</th><td>${e(String(t.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'))}</td></tr>
+        <tr><th>10. Data de admissão</th><td>${br(ini)}</td><th>11. Regime de revezamento</th><td>${e(o.revez || 'NA')}</td></tr>
+        <tr><th>12. CAT registrada</th><td colspan="3" class="l">${e(o.cat || 'Não há')}</td></tr></table>
+      <table class="t"><tr><th colspan="6">13. Lotação e atribuição</th></tr><tr><th>Período</th><th>CNPJ</th><th>Setor</th><th>Cargo</th><th>CBO</th><th>Código GFIP</th></tr>
+        <tr><td>${br(ini)} a ${br(fim)}</td><td>${cnpj(d.empresa.nr_insc)}</td><td>${e(s?.dsc_setor || '')}</td><td>${e(f.nome || '')}</td><td>${cbo(f.cbo)}</td><td>${e(f.gfip || '01')}</td></tr></table>
+      <table class="t"><tr><th colspan="2">14. Profissiografia</th></tr><tr><th style="width:22%">Período</th><th>Descrição das atividades</th></tr><tr><td>${br(ini)} a ${br(fim)}</td><td class="l">${e(f.descricao || '')}</td></tr></table>
+      <table class="t"><tr><th colspan="9" class="hd">SEÇÃO II – SEÇÃO DE REGISTROS AMBIENTAIS</th></tr><tr><th colspan="9">15. Exposição a fatores de riscos</th></tr>
+        <tr><th>Período</th><th>Tipo</th><th>Fator de risco</th><th>Intensidade / concentração</th><th>Técnica utilizada</th><th>EPC eficaz (S/N)</th><th>EPI eficaz (S/N)</th><th>CA EPI</th><th>Req. NR-06</th></tr>
+        ${rs.map((r) => `<tr><td>${br(ini)} a ${br(fim)}</td><td>${tipoL[r.tipo]}</td><td class="l">${e(r.perigo)}</td><td>${r.intensidade ? e(num(r.intensidade)) + ' ' + e(UNMED[r.unidade] || '') : 'Qualitativo'}</td><td>${e(r.tecnica || '')}</td><td>${sn(r.utiliz_epc, r.efic_epc)}</td><td>${sn(r.utiliz_epi, r.efic_epi)}</td><td>${(r.epis || []).map((x) => e(x.ca || '')).filter(Boolean).join(', ') || 'NA'}</td><td>${r.utiliz_epi == 2 ? 'S' : 'NA'}</td></tr>`).join('') || `<tr><td>${br(ini)} a ${br(fim)}</td><td>NA</td><td class="l">Ausência de fator de risco (agentes nocivos)</td><td>NA</td><td>NA</td><td>NA</td><td>NA</td><td>NA</td><td>NA</td></tr>`}</table>
+      <table class="t"><tr><th colspan="4">16. Responsável pelos registros ambientais</th></tr><tr><th>Período</th><th>CPF/NIT</th><th>Registro no conselho de classe</th><th>Nome</th></tr>
+        <tr><td>${br(ini)} a ${br(fim)}</td><td>${e(resp.cpf || '')}</td><td>${registro(resp)}</td><td>${e(resp.nome || '')}</td></tr></table>
+      <table class="t"><tr><th colspan="5" class="hd">SEÇÃO III – SEÇÃO DE RESULTADOS DE MONITORAÇÃO BIOLÓGICA</th></tr><tr><th colspan="5">17. Exames médicos clínicos e complementares</th></tr>
+        <tr><th>Data</th><th>Tipo</th><th>Natureza</th><th>Exame (R/S)</th><th>Indicação de resultados</th></tr>
+        ${exames.map((x) => `<tr><td>${br(x.dtExm)}</td><td>${x.ordExame == 2 ? 'S' : 'R'}</td><td class="l">Cód. ${e(x.procRealizado)}</td><td>${x.ordExame == 2 ? 'S' : 'R'}</td><td>${({ 1: 'Normal', 2: 'Alterado', 3: 'Estável', 4: 'Agravamento' })[x.indResult] || ''}</td></tr>`).join('') || '<tr><td colspan="5">Preencher com os exames do período até 31/12/2022, conforme prontuário médico.</td></tr>'}</table>
+      <table class="t"><tr><th colspan="4">18. Responsável pela monitoração biológica</th></tr><tr><th>Período</th><th>CPF/NIT</th><th>Registro no conselho</th><th>Nome</th></tr><tr><td>${br(ini)} a ${br(fim)}</td><td>${e(o.medMon?.cpf || '')}</td><td>${o.medMon ? registro(o.medMon) : ''}</td><td>${e(o.medMon?.nome || '')}</td></tr></table>
+      <table class="t"><tr><th colspan="2" class="hd">SEÇÃO IV – RESPONSÁVEIS PELAS INFORMAÇÕES</th></tr><tr><td class="l" colspan="2">Declaramos, para todos os fins de direito, que as informações prestadas neste documento são verídicas e foram transcritas fielmente dos registros administrativos, das demonstrações ambientais e dos programas médicos de responsabilidade da empresa.</td></tr>
+        <tr><th style="width:30%">19. Data de emissão do PPP</th><td>${br(o.data)}</td></tr><tr><th>20. Representante legal</th><td class="l">Nome: ${e(o.repNome || '')} · CPF/NIT: ${e(o.repDoc || '')}<br><br><br>(carimbo e assinatura)</td></tr></table>
+      <p class="nota">As informações ambientais devem refletir as condições do período informado, com base no LTCAT ou demonstrações ambientais da época. Confira os dados históricos antes de assinar.</p>`);
+  }
+
+  return { pgr, ltcat, pcmso, aep, comprovantePPP, pppPapel };
 })();

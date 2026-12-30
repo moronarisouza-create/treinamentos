@@ -80,6 +80,7 @@
     <button data-aba="prof">Profissionais</button>
     <button data-aba="s2240">Gerar S-2240</button>
     <button data-aba="docs">Documentos</button>
+    <button data-aba="deslig">Desligamentos / PPP</button>
   </nav>
 </header>
 <main id="app"></main>
@@ -147,7 +148,7 @@ $('#abas').onclick = (e) => { const b = e.target.closest('button[data-aba]'); if
 function abrir(aba) {
   ABA = aba; $$('#abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === aba));
   if (!EMP && aba !== 'prof') { $('#app').innerHTML = `<div class="caixa"><h2>Nenhuma empresa</h2><p>Cadastre a empresa cliente no <a href="/esocial">eSocial</a> (Cadastros). O cadastro é o mesmo.</p></div>`; return; }
-  ({ empresa: telaEmpresa, quadro: telaQuadro, setores: telaSetores, levant: telaLevant, invent: telaInvent, plano: telaPlano, exames: telaExames, prof: telaProf, s2240: telaS2240, docs: telaDocs })[aba]();
+  ({ empresa: telaEmpresa, quadro: telaQuadro, setores: telaSetores, levant: telaLevant, invent: telaInvent, plano: telaPlano, exames: telaExames, prof: telaProf, s2240: telaS2240, docs: telaDocs, deslig: telaDeslig })[aba]();
   window.scrollTo(0, 0);
 }
 
@@ -467,6 +468,47 @@ async function telaDocs() {
       const html = DOCS[$('#d-t').value](d, { revisao: $('#d-r').value, data, validade: val(data, 2), local: $('#d-l').value, avaliadores: av, hospital: $('#d-h').value });
       win.document.open(); win.document.write(html); win.document.close();
     } catch (x) { win.close(); msg('#d-m', 'Erro ao montar: ' + x.message, 'er'); }
+  };
+}
+
+/* ---------- desligamentos / PPP ---------- */
+async function telaDeslig() {
+  const [lst, ps, info] = await Promise.all([api('/api/sst/desligamentos?empresa=' + EMP), api('/api/sst/profissionais'), api('/api/sst/empresa/' + EMP)]);
+  const ok = (c, t) => `<span class="pill" style="background:${c ? 'var(--claro)' : 'var(--erro-c)'};color:${c ? 'var(--esc)' : 'var(--erro)'}">${t}: ${c ? 'aceito' : 'pendente'}</span>`;
+  $('#app').innerHTML = `<div class="caixa"><h2>Desligamentos e PPP</h2>
+    <p>Aparecem aqui os trabalhadores com <b>ASO demissional</b> lançado no eSocial (S-2220, tipo demissional).</p>
+    <div class="msg in" style="display:block">Desde 01/01/2023 o PPP é <b>eletrônico</b>: o INSS o gera a partir dos eventos S-2240 e S-2220 enviados pela empresa, e o trabalhador baixa no Meu INSS. Por isso o sistema confere se esses eventos foram aceitos e emite o <b>comprovante de entrega e orientação</b>. O <b>PPP em papel</b> só é emitido para o período trabalhado até 31/12/2022.</div>
+    <div class="rolar" style="margin-top:10px"><table><thead><tr><th>Trabalhador</th><th>Função</th><th>ASO demissional</th><th>eSocial</th><th></th></tr></thead><tbody>
+    ${lst.map((x, i) => { const s40 = x.s2240.some((v) => v.situacao === 'aceito'); return `<tr><td>${esc(x.trabalhador.nome)}</td><td>${esc(funcNome(x.trabalhador.funcao_id))}</td><td>${br(x.demissional.dados.dtAso)} · ${x.demissional.dados.resAso == 1 ? 'Apto' : 'Inapto'}</td>
+      <td>${ok(x.demissional.situacao === 'aceito', 'S-2220')} ${ok(s40, 'S-2240')}</td>
+      <td style="white-space:nowrap"><button class="bt sec peq" data-c="${i}">Comprovante PPP</button> <button class="bt sec peq" data-p="${i}">PPP em papel (até 2022)</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="nota">Nenhum ASO demissional lançado nesta empresa.</td></tr>'}</tbody></table></div><div class="msg" id="dl-m"></div></div>`;
+  const dados = async () => ({ ref: REF, empresa: empAtual(), info, setores: SETORES, setinfo: SETINFO, funcoes: FUNCOES, quadro: QUADRO, riscos: RISCOS, acoes: [], exames: [] });
+  const abrirDoc = (html) => { const w = window.open('', '_blank'); if (!w) return msg('#dl-m', 'Permita pop-ups para este site.', 'er'); w.document.open(); w.document.write(html); w.document.close(); };
+  $('#app').onclick = async (e) => { const b = e.target.closest('button[data-c],button[data-p]'); if (!b) return;
+    const x = lst[+(b.dataset.c ?? b.dataset.p)], funcao = FUNCOES.find((f) => f.id === x.trabalhador.funcao_id);
+    const local = [info.municipio, info.uf].filter(Boolean).join('/') || 'São Mateus/ES';
+    if (b.dataset.c) {
+      if (!x.s2240.some((v) => v.situacao === 'aceito') || x.demissional.situacao !== 'aceito') if (!confirm('Há eventos do eSocial pendentes para este trabalhador. O PPP eletrônico dele fica incompleto até serem aceitos. Gerar o comprovante mesmo assim?')) return;
+      const ant = confirm('O trabalhador foi admitido ANTES de 01/01/2023? (OK = sim, Cancelar = não)');
+      return abrirDoc(DOCS.comprovantePPP(await dados(), { trab: x.trabalhador, funcao, demissional: x.demissional, s2240: x.s2240, data: hoje(), local, temAnterior: ant, repNome: info.responsavel_legal }));
+    }
+    const resps = ps.filter((p) => ['eng_seg', 'med_trab'].includes(p.profissao)), meds = ps.filter((p) => ['med_trab', 'medico'].includes(p.profissao));
+    $('#dlg-c').innerHTML = `<h2 style="margin-top:0;color:var(--esc)">PPP em papel – ${esc(x.trabalhador.nome)}</h2>
+      <p class="nota">Somente para o período até 31/12/2022. As exposições vêm do inventário atual da função; confira se correspondem às condições da época (LTCAT de época).</p>
+      <form id="f-pp" class="grade"><div><label>Data de admissão</label><input type="date" id="pp-a" max="2022-12-31" required></div><div><label>Fim do período (máx. 31/12/2022)</label><input type="date" id="pp-f" value="2022-12-31" max="2022-12-31" required></div>
+      <div><label>NIT / PIS</label><input id="pp-n"></div><div><label>Data de nascimento</label><input type="date" id="pp-dn"></div><div><label>Sexo</label><select id="pp-s"><option>M</option><option>F</option></select></div>
+      <div><label>BR/PDH</label><select id="pp-b"><option>NA</option><option>BR</option><option>PDH</option></select></div><div class="s2"><label>CAT registrada (nº e data, se houver)</label><input id="pp-c"></div>
+      <div class="s2"><label>Responsável pelos registros ambientais</label><select id="pp-r">${resps.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.conselho || '')} ${esc(p.registro || '')}</option>`).join('')}</select></div>
+      <div class="s2"><label>Responsável pela monitoração biológica</label><select id="pp-m"><option value="">—</option>${meds.map((p) => `<option value="${p.id}">${esc(p.nome)} · CRM ${esc(p.registro || '')}</option>`).join('')}</select></div>
+      <div class="s2"><label>Representante legal da empresa</label><input id="pp-rn" value="${esc(info.responsavel_legal || '')}"></div><div><label>CPF/NIT do representante</label><input id="pp-rd"></div>
+      <div class="s-all acoes"><button class="bt">Gerar PPP</button><button type="button" class="bt sec" onclick="document.getElementById('dlg').close()">Fechar</button></div></form><div class="msg" id="pp-m2"></div>`;
+    $('#dlg').showModal();
+    $('#f-pp').onsubmit = async (ev) => { ev.preventDefault();
+      if ($('#pp-f').value > '2022-12-31' || $('#pp-a').value > $('#pp-f').value) return msg('#pp-m2', 'O período deve terminar até 31/12/2022 e começar na admissão.', 'er');
+      if (!resps.length) return msg('#pp-m2', 'Cadastre o engenheiro de segurança ou médico do trabalho em Profissionais.', 'er');
+      $('#dlg').close();
+      abrirDoc(DOCS.pppPapel(await dados(), { trab: x.trabalhador, funcao, s2220: x.s2220, data: hoje(), admissao: $('#pp-a').value, fim: $('#pp-f').value, nit: $('#pp-n').value, nasc: $('#pp-dn').value, sexo: $('#pp-s').value,
+        brpdh: $('#pp-b').value, cat: $('#pp-c').value, respAmb: ps.find((p) => p.id === +$('#pp-r').value), medMon: ps.find((p) => p.id === +$('#pp-m').value), repNome: $('#pp-rn').value, repDoc: $('#pp-rd').value })); };
   };
 }
 
