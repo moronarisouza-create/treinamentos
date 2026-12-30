@@ -54,8 +54,9 @@ import PAGINA_ESOCIAL from './esocial.html';
 import { rotasSst } from './sst.js';
 import PAGINA_SST from './sst.html';
 import SST_DOCS from './sst-docs.txt';
+import PAGINA_PORTAL from './portal.html';
 
-const ORIGENS = ['https://treinamentos.consegtreinar.com', 'https://validar.consegtreinar.com'];
+const ORIGENS = ['https://treinamentos.consegtreinar.com', 'https://validar.consegtreinar.com', 'https://consegtreinar.com', 'https://www.consegtreinar.com'];
 const TABELAS = ['organizacao', 'instrutores', 'empresas_clientes', 'cursos', 'curso_vigencias', 'modulos', 'videos',
   'modulo_videos', 'legislacao', 'curso_legislacao', 'alunos', 'usuarios', 'turmas', 'turma_instrutores', 'matriculas',
   'presencas', 'avaliacoes', 'questoes', 'tentativas', 'progresso_modulos', 'certificados', 'auditoria', 'config',
@@ -744,14 +745,37 @@ async function migrar(env) {
   return { ok: true, colunas_novas: feito };
 }
 
+function seguro(r) {
+  const h = new Headers(r.headers);
+  h.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  h.set('X-Content-Type-Options', 'nosniff'); h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  h.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  if ((h.get('Content-Type') || '').includes('text/html') && !h.has('X-Frame-Options')) h.set('X-Frame-Options', 'SAMEORIGIN');
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
+
 // ------------------------------------------------------------------ roteador
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const url = new URL(req.url); const p = url.pathname.replace(/\/+$/, '');
+    // ---- plataforma unificada em consegtreinar.com
+    if (url.hostname === 'www.consegtreinar.com') return Response.redirect('https://consegtreinar.com' + url.pathname + url.search, 301);
+    if (url.hostname === 'consegtreinar.com') {
+      if (url.protocol !== 'https:') return Response.redirect('https://consegtreinar.com' + url.pathname + url.search, 301);
+      if (p === '' && req.method === 'GET') return seguro(new Response(PAGINA_PORTAL, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }));
+      for (const [pref, origem] of [['/treinamentos', 'https://treinamentos.consegtreinar.com'], ['/validar', 'https://validar.consegtreinar.com']]) {
+        if (url.pathname === pref) return Response.redirect('https://consegtreinar.com' + pref + '/' + url.search, 301);
+        if (url.pathname.startsWith(pref + '/')) {
+          if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Método não permitido', { status: 405 });
+          const r = await fetch(origem + url.pathname.slice(pref.length) + url.search, { headers: { 'User-Agent': 'conseg-plataforma' }, cf: { cacheTtl: 120 } });
+          return seguro(new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Cache-Control': 'public, max-age=120' } }));
+        }
+      }
+    }
     if (p === '/sst-docs.js' && req.method === 'GET') return new Response(SST_DOCS, { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' } });
-    if ((p === '/esocial' || p === '/sst') && req.method === 'GET') return new Response(p === '/sst' ? PAGINA_SST : PAGINA_ESOCIAL, { headers: { 'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' } });
+    if ((p === '/esocial' || p === '/sst') && req.method === 'GET') return seguro(new Response(p === '/sst' ? PAGINA_SST : PAGINA_ESOCIAL, { headers: { 'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' } }));
     try {
       if (req.method === 'GET') {
         if (p === '/api/saude') return json(req, { ok: true, quando: agora(), versao: (await um(env, "SELECT valor FROM config WHERE chave='versao_esquema'"))?.valor });
